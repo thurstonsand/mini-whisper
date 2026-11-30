@@ -19,18 +19,18 @@ Conditions: built-in microphone, first run's stage 2 recordings. Engine `parakee
 
 ## The arms
 
-| arm | wants recall | traps bitten | added latency | end to end |
-| --- | ------------ | ------------ | ------------- | ---------- |
-| bare ASR | 5/18 27.8% | 0/8 0.0% | — | 56 ms |
-| bare + luna | **18/18 100.0%** | 1/8 12.5% | +2379 ms | 2427 ms |
-| bare + gemini | **18/18 100.0%** | **0/8 0.0%** | +1954 ms | 2005 ms |
-| bare + haiku 4.5 | 17/18 94.4% | 2/8 25.0% | +671 ms | 719 ms |
-| bare + gpt-oss-120b | 15/18 83.3% | 1/8 12.5% | +381 ms | 411 ms |
-| sidecar-boosted | 16/18 88.9% | 5/8 62.5% | +98 ms | 154 ms |
-| boosted + luna | **18/18 100.0%** | 4/8 50.0% | +2309 ms | 2407 ms |
-| boosted + gemini | **18/18 100.0%** | 2/8 25.0% | +1890 ms | 2000 ms |
-| boosted + haiku 4.5 | 17/18 94.4% | 4/8 50.0% | +770 ms | 931 ms |
-| boosted + gpt-oss-120b | 16/18 88.9% | 5/8 62.5% | +326 ms | 476 ms |
+| arm                    | wants recall     | traps bitten | added latency | end to end |
+| ---------------------- | ---------------- | ------------ | ------------- | ---------- |
+| bare ASR               | 5/18 27.8%       | 0/8 0.0%     | —             | 56 ms      |
+| bare + luna            | **18/18 100.0%** | 1/8 12.5%    | +2379 ms      | 2427 ms    |
+| bare + gemini          | **18/18 100.0%** | **0/8 0.0%** | +1954 ms      | 2005 ms    |
+| bare + haiku 4.5       | 17/18 94.4%      | 2/8 25.0%    | +671 ms       | 719 ms     |
+| bare + gpt-oss-120b    | 15/18 83.3%      | 1/8 12.5%    | +381 ms       | 411 ms     |
+| sidecar-boosted        | 16/18 88.9%      | 5/8 62.5%    | +98 ms        | 154 ms     |
+| boosted + luna         | **18/18 100.0%** | 4/8 50.0%    | +2309 ms      | 2407 ms    |
+| boosted + gemini       | **18/18 100.0%** | 2/8 25.0%    | +1890 ms      | 2000 ms    |
+| boosted + haiku 4.5    | 17/18 94.4%      | 4/8 50.0%    | +770 ms       | 931 ms     |
+| boosted + gpt-oss-120b | 16/18 88.9%      | 5/8 62.5%    | +326 ms       | 476 ms     |
 
 ## Verdict: the hypothesis holds, and the sidecar is worse than redundant
 

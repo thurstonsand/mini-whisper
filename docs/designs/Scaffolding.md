@@ -13,7 +13,6 @@ That combo gives you the closest thing macOS has to a dependency-free, maintaina
 
 - `DictationApp/` (Xcode project; SwiftUI menu bar UX, permissions UI)
 - `Packages/`
-
   - `AudioIO/` (AVAudioEngine capture, ring buffer, level meter, VAD gate)
   - `ASRCore/` (protocols + orchestration; no model specifics)
   - `WhisperEngine/` (wrapper around whisper.cpp XCFramework / C-API)
@@ -36,7 +35,6 @@ That combo gives you the closest thing macOS has to a dependency-free, maintaina
 Use the **whisper.cpp XCFramework workflow** so your app target isn’t compiling C/C++ every build:
 
 - whisper.swiftui example specifically recommends:
-
   - build whisper as an XCFramework via `./build-xcframework.sh`
   - then drag `build-apple/whisper.xcframework` into your project for embedding ([Hugging Face][2])
 

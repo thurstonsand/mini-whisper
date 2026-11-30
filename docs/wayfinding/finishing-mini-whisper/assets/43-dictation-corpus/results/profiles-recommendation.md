@@ -50,7 +50,7 @@ Vocabulary: Scribe's `keyterms` reaches 17/18 recall at 2 traps for **+99 ms** â
 
 Scribe is a paid API on somebody else's servers, and every dictation leaves the machine as audio rather than as text. The cleanup profiles already send transcripts out; this sends the recording. That is a different consent, and a profile that changes it should say so at the point of choosing.
 
-### Where the hosted engine is *not* the answer
+### Where the hosted engine is _not_ the answer
 
 Scribe + s1-mini is 11/27; Parakeet + s1-mini is 12/27. The best engine in the table loses the offline column, because s1-mini cannot exploit what it delivers â€” it is given neither the built-in prompt nor a dictionary, so the extra material arrives and goes nowhere. A better engine only pays where a capable cleanup model can spend it.
 

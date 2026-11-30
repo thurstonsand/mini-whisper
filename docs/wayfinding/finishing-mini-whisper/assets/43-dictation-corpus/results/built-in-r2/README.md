@@ -9,20 +9,20 @@ Two things changed under it, so this run supersedes both `built-in`'s and `built
 
 Stage 1 and stage 2 were not re-recorded and are not re-scored here; `built-in` remains their run of record.
 
-| file | what it is |
-| ---- | ---------- |
-| `stage3-raw.jsonl` | Parakeet's transcripts on the refreshed recordings |
-| `stage3-<model>.jsonl` | per-entry cleaned text, match, cleanup latency, ASR latency |
-| `stage3-<model>-score.json` | pass rate, per-tag table, cleanup and end-to-end latency |
+| file                        | what it is                                                  |
+| --------------------------- | ----------------------------------------------------------- |
+| `stage3-raw.jsonl`          | Parakeet's transcripts on the refreshed recordings          |
+| `stage3-<model>.jsonl`      | per-entry cleaned text, match, cleanup latency, ASR latency |
+| `stage3-<model>-score.json` | pass rate, per-tag table, cleanup and end-to-end latency    |
 
 ## Headline
 
-| model | exact match | cleanup median | end to end median | throughput |
-| ----- | ----------- | -------------- | ----------------- | ---------- |
-| gemini-3.6-flash | **19/27 (70.4%)** | 2476 ms | 2532 ms | — |
-| gpt-5.6-luna | 17/27 (63.0%) | 2521 ms | 2579 ms | — |
-| claude-haiku-4-5 | 17/27 (63.0%) | **638 ms** | 696 ms | 84 entries/min |
-| gpt-oss-120b (Cerebras) | 15/27 (55.6%) | **366 ms** | 420 ms | 149 entries/min |
+| model                   | exact match       | cleanup median | end to end median | throughput      |
+| ----------------------- | ----------------- | -------------- | ----------------- | --------------- |
+| gemini-3.6-flash        | **19/27 (70.4%)** | 2476 ms        | 2532 ms           | —               |
+| gpt-5.6-luna            | 17/27 (63.0%)     | 2521 ms        | 2579 ms           | —               |
+| claude-haiku-4-5        | 17/27 (63.0%)     | **638 ms**     | 696 ms            | 84 entries/min  |
+| gpt-oss-120b (Cerebras) | 15/27 (55.6%)     | **366 ms**     | 420 ms            | 149 entries/min |
 
 Against the old raw luna and gemini were 15/27 and 15/27 with the spell-out rule, 15/27 and 12/27 without it. Both now pass all three spell-out entries — but only because the rule tells them to drop an aside; see below for what the engine actually delivered.
 
@@ -32,12 +32,12 @@ gpt-oss-120b pays for its speed in ways worth naming, because they are not the u
 
 ## The re-recorded four
 
-| entry | was | now | verdict |
-| ----- | --- | --- | ------- |
-| `polish-14` (email) | `example.cod` | `The address is thurston at example.com period.` | fixed; both models pass |
-| `polish-27` (no-answering) | "this door close" | `What time does the store close? question mark` | fixed; both models pass |
-| `polish-33` (grammar) | ASR loss | `Him and me was going to review it tomorrow.` | valid stage-3 case now; three of four models pass |
-| `polish-11` (quotes) | quote/unquote lost | `She said it ships tonight, period.` | **still lost** |
+| entry                      | was                | now                                              | verdict                                           |
+| -------------------------- | ------------------ | ------------------------------------------------ | ------------------------------------------------- |
+| `polish-14` (email)        | `example.cod`      | `The address is thurston at example.com period.` | fixed; both models pass                           |
+| `polish-27` (no-answering) | "this door close"  | `What time does the store close? question mark`  | fixed; both models pass                           |
+| `polish-33` (grammar)      | ASR loss           | `Him and me was going to review it tomorrow.`    | valid stage-3 case now; three of four models pass |
+| `polish-11` (quotes)       | quote/unquote lost | `She said it ships tonight, period.`             | **still lost**                                    |
 
 `polish-11` is not a recording defect. Both whisper models transcribed the same WAV as `She said quote it ships tonight unquote period`, so the speaker said the words and Parakeet silently swallows them. The same holds for `polish-38`: whisper heard `S-A-N-D-B-E-R-G`, Parakeet heard `San Dberg`. Both entries measure Parakeet's stage 1, not any model's stage 3 — a cleanup pass cannot restore a quotation mark it was never told about.
 

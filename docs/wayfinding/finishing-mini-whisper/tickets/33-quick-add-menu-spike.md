@@ -27,7 +27,7 @@ Precedent: [`spikes/settings-mockup`](../../../../spikes/settings-mockup/Setting
 
 The caveats, and their dispositions:
 
-- **Escape** is consumed by NSMenu tracking before any delegate or monitor sees it — it closes the whole menu and `menuDidClose` discards the draft. Accepted as-is: dismiss-and-discard *is* the abort semantics quick add wanted; keeping the menu open on Escape would demand event-tap machinery for no user benefit.
+- **Escape** is consumed by NSMenu tracking before any delegate or monitor sees it — it closes the whole menu and `menuDidClose` discards the draft. Accepted as-is: dismiss-and-discard _is_ the abort semantics quick add wanted; keeping the menu open on Escape would demand event-tap machinery for no user benefit.
 - **Focus on menu-open** fails synchronously (the hosted view has no window during `menuWillOpen`); a 150 ms delayed attempt works. Production treats click-to-focus as the path and any auto-focus as best-effort garnish.
 - **Down-arrow** exits the fields into sibling-item highlighting. Coherent menu behavior; Tab is the documented traversal.
 

@@ -10,16 +10,16 @@ The required quality comparison could not be completed. The prior bakeoff's mani
 
 [Cohere Transcribe `cohere-transcribe-03-2026`](https://docs.cohere.com/docs/transcribe) is a 2-billion-parameter, audio-in/text-out Fast-Conformer encoder-decoder [released on March 26, 2026](https://cohere.com/blog/transcribe). More than 90% of its parameters are in the encoder; its small autoregressive decoder is intended to preserve throughput. It is an open-weight model available for local inference, not merely a name for Cohere's hosted service.
 
-| Property | Finding |
-| --- | --- |
-| Weights and license | [Downloadable weights](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026), 2B BF16 parameters, Apache-2.0. Hugging Face requires accepting the repository's contact-sharing gate for the upstream files. |
-| Architecture | Fast-Conformer encoder plus 8-layer Transformer decoder; 16 kHz waveform input. The official processor chunks long audio. |
-| Languages | 14: English, German, French, Italian, Spanish, Portuguese, Greek, Dutch, Polish, Vietnamese, Mandarin Chinese, Arabic, Japanese, and Korean. The caller must specify one; there is no automatic language detection and code-switching is inconsistent. |
-| Output | Final text with punctuation by default. No timestamps or speaker diarization. The model card warns that non-speech can hallucinate, so MiniWhisper's silence gate remains required. |
-| Local runtimes | Officially documented `transformers` offline inference and vLLM serving, plus ecosystem support for MLX on Apple Silicon, Rust, and WebGPU. Pinned FluidAudio v0.15.5 already contains a beta `CoherePipeline`, so the most direct Swift prototype needs no new runtime dependency. |
-| Streaming | No genuine streaming contract was found. Cohere exposes batch file transcription; the local reference path chunks complete audio, and FluidAudio slides fixed windows then returns merged final text. This is not incremental decoder-state streaming. |
-| Accuracy posture | Cohere reports 5.42% average English WER on the Hugging Face Open ASR Leaderboard and up to 3× the offline throughput of similarly sized ASR models. Those are throughput/benchmark claims, not hold-release latency measurements. |
-| Local footprint | The tested FluidAudio artifact uses a 1.88 GB INT8 Core ML encoder and a 304 MB static-shape decoder; the downloaded snapshot occupies 2,189,520,896 bytes. Its encoder processes a fixed 35-second mel shape even for short utterances. |
+| Property            | Finding                                                                                                                                                                                                                                                                             |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Weights and license | [Downloadable weights](https://huggingface.co/CohereLabs/cohere-transcribe-03-2026), 2B BF16 parameters, Apache-2.0. Hugging Face requires accepting the repository's contact-sharing gate for the upstream files.                                                                  |
+| Architecture        | Fast-Conformer encoder plus 8-layer Transformer decoder; 16 kHz waveform input. The official processor chunks long audio.                                                                                                                                                           |
+| Languages           | 14: English, German, French, Italian, Spanish, Portuguese, Greek, Dutch, Polish, Vietnamese, Mandarin Chinese, Arabic, Japanese, and Korean. The caller must specify one; there is no automatic language detection and code-switching is inconsistent.                              |
+| Output              | Final text with punctuation by default. No timestamps or speaker diarization. The model card warns that non-speech can hallucinate, so MiniWhisper's silence gate remains required.                                                                                                 |
+| Local runtimes      | Officially documented `transformers` offline inference and vLLM serving, plus ecosystem support for MLX on Apple Silicon, Rust, and WebGPU. Pinned FluidAudio v0.15.5 already contains a beta `CoherePipeline`, so the most direct Swift prototype needs no new runtime dependency. |
+| Streaming           | No genuine streaming contract was found. Cohere exposes batch file transcription; the local reference path chunks complete audio, and FluidAudio slides fixed windows then returns merged final text. This is not incremental decoder-state streaming.                              |
+| Accuracy posture    | Cohere reports 5.42% average English WER on the Hugging Face Open ASR Leaderboard and up to 3× the offline throughput of similarly sized ASR models. Those are throughput/benchmark claims, not hold-release latency measurements.                                                  |
+| Local footprint     | The tested FluidAudio artifact uses a 1.88 GB INT8 Core ML encoder and a 304 MB static-shape decoder; the downloaded snapshot occupies 2,189,520,896 bytes. Its encoder processes a fixed 35-second mel shape even for short utterances.                                            |
 
 ### Hosted access is optional and still out of scope
 
@@ -61,10 +61,10 @@ The disposable harness in this directory uses the same pinned FluidAudio v0.15.5
 
 ### Controlled comparison
 
-| Runtime | Corpus | Cached load | Warm p50 | Warm p95 | Worst | Corpus WER | Peak RSS |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| FluidAudio v0.15.5 + Parakeet v2 | Original 24 files / 700.4 s | 125 ms | 98 ms | 222 ms | not retained as a corpus statistic | 3.21% | 170 MiB |
-| FluidAudio v0.15.5 + Cohere Transcribe | Same original corpus | — | — | — | — | — | — |
+| Runtime                                | Corpus                      | Cached load | Warm p50 | Warm p95 |                              Worst | Corpus WER | Peak RSS |
+| -------------------------------------- | --------------------------- | ----------: | -------: | -------: | ---------------------------------: | ---------: | -------: |
+| FluidAudio v0.15.5 + Parakeet v2       | Original 24 files / 700.4 s |      125 ms |    98 ms |   222 ms | not retained as a corpus statistic |      3.21% |  170 MiB |
+| FluidAudio v0.15.5 + Cohere Transcribe | Same original corpus        |           — |        — |        — |                                  — |          — |        — |
 
 The Cohere row is intentionally empty. Prior transcripts cannot be used to synthesize the missing audio, and measuring a different corpus would not answer the ticket's comparison question.
 
@@ -72,9 +72,9 @@ The Cohere row is intentionally empty. Prior transcripts cannot be used to synth
 
 To prove the harness and practical runtime path, it was separately run against 27 other private WAVs totaling 414.5 seconds. Their reference text was unavailable, so this is a latency/RSS smoke test only. No transcript or voice content is retained in the report.
 
-| Cached load | Warm p50 | Warm p95 | Worst | Peak RSS | Inference failures |
-| ---: | ---: | ---: | ---: | ---: | ---: |
-| 2,698 ms | 532 ms | 1,599 ms | 2,298 ms | 12,135 MiB | 0 / 27 |
+| Cached load | Warm p50 | Warm p95 |    Worst |   Peak RSS | Inference failures |
+| ----------: | -------: | -------: | -------: | ---------: | -----------------: |
+|    2,698 ms |   532 ms | 1,599 ms | 2,298 ms | 12,135 MiB |             0 / 27 |
 
 These are not controlled head-to-head numbers, but the latency posture is already poor for hold-to-talk: the Cohere smoke p50 was 5.4× Parakeet's controlled p50 and its p95 was 7.2× Parakeet's controlled p95. Peak RSS is a process high-water mark and Core ML/ANE accounting is not fully comparable between models, but 12 GiB is large enough to be a product concern without pretending the accounting is exact. [FluidAudio's own Cohere notes](https://github.com/FluidInference/FluidAudio/blob/v0.15.5/Documentation/ASR/Cohere.md) explain the shape: every call processes a fixed 35-second encoder window, then audio over 35 seconds uses 5-second-overlap windows and sequential token merging.
 
@@ -102,17 +102,17 @@ The March 2026 [Open ASR Leaderboard paper](https://arxiv.org/html/2510.06961v4)
 
 The per-dataset values below combine Cohere's [technical release table](https://huggingface.co/blog/CohereLabs/cohere-transcribe-03-2026-release) with NVIDIA's [v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) and [v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) model-card reproductions of that leaderboard. They are vendor-published rows from the common public benchmark, not independent MiniWhisper results.
 
-| WER | Cohere | Parakeet v2 | Parakeet v3 |
-| --- | ---: | ---: | ---: |
-| Macro average | **5.42%** | 6.05% | 6.34% |
-| AMI | **8.15%** | 11.16% | 11.31% |
-| Earnings-22 | **10.84%** | 11.15% | 11.42% |
-| GigaSpeech | **9.33%** | 9.74% | 9.59% |
-| LibriSpeech test-clean | **1.25%** | 1.69% | 1.93% |
-| LibriSpeech test-other | **2.37%** | 3.19% | 3.59% |
-| SPGISpeech | 3.08% | **2.17%** | 3.97% |
-| TED-LIUM v3 | **2.49%** | 3.38% | 2.75% |
-| VoxPopuli | **5.87%** | 5.95% | 6.14% |
+| WER                    |     Cohere | Parakeet v2 | Parakeet v3 |
+| ---------------------- | ---------: | ----------: | ----------: |
+| Macro average          |  **5.42%** |       6.05% |       6.34% |
+| AMI                    |  **8.15%** |      11.16% |      11.31% |
+| Earnings-22            | **10.84%** |      11.15% |      11.42% |
+| GigaSpeech             |  **9.33%** |       9.74% |       9.59% |
+| LibriSpeech test-clean |  **1.25%** |       1.69% |       1.93% |
+| LibriSpeech test-other |  **2.37%** |       3.19% |       3.59% |
+| SPGISpeech             |      3.08% |   **2.17%** |       3.97% |
+| TED-LIUM v3            |  **2.49%** |       3.38% |       2.75% |
+| VoxPopuli              |  **5.87%** |       5.95% |       6.14% |
 
 Cohere beats v2 on seven of eight sets and v3 on all eight in that snapshot. AMI and LibriSpeech-other drive much of the gap; Cohere does not dominate every domain, as v2's SPGISpeech result shows.
 
@@ -126,12 +126,12 @@ Long-form evidence is similar but smaller: the paper reports 9.73% Cohere versus
 
 [MacParakeet's benchmark archive](https://github.com/moona3k/macparakeet/blob/b9ed08cd04c8/benchmarks/asr/README.md) is the closest public analogue to the missing MiniWhisper run. It scores frozen hypotheses for all 2,620 LibriSpeech test-clean and 2,939 test-other files through FluidAudio Core ML on an M4 Pro with 48 GB RAM.
 
-| Engine | test-clean | test-other | Equal-split macro |
-| --- | ---: | ---: | ---: |
-| Cohere q8 | **1.49%** | **2.65%** | **2.07%** |
-| Parakeet Unified | 1.64% | 3.13% | 2.38% |
-| Parakeet v2 | 1.86% | 3.27% | 2.57% |
-| Parakeet v3 | 2.31% | 4.14% | 3.22% |
+| Engine           | test-clean | test-other | Equal-split macro |
+| ---------------- | ---------: | ---------: | ----------------: |
+| Cohere q8        |  **1.49%** |  **2.65%** |         **2.07%** |
+| Parakeet Unified |      1.64% |      3.13% |             2.38% |
+| Parakeet v2      |      1.86% |      3.27% |             2.57% |
+| Parakeet v3      |      2.31% |      4.14% |             3.22% |
 
 Against v2, Cohere improves the macro by 0.50 points / 19.5% relatively. That is a substantial and directly relevant artifact-level accuracy result, not merely Cohere's marketing. The committed hypotheses and scorer make re-scoring reproducible, but the original end-to-end rerun is only partially pinned: exact model artifact revisions, the CLI build, macOS point release, and thermal state are missing. The corpus is clean read speech, not dictation, AMI, Earnings-22, or technical language.
 

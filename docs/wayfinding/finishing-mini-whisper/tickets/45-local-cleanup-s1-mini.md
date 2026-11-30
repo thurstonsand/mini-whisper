@@ -13,7 +13,7 @@ blocked-by: [18]
 To establish:
 
 - **Runtime**: what can execute a Qwen3-architecture 0.6B model on macOS within the allowlist posture? whisper.cpp is allowlisted but is not llama.cpp; the security-precedent line says Whispering embeds "local GGUF inference," which may make llama.cpp-class inference defensible — verify what Whispering actually ships. MLX and Core ML conversion are the alternatives; quantizations of s1-mini already exist on the Hub.
-- **Interface**: does s1-mini take a bare transcript or a prompt shape? Can it accept our dictionary vocabulary and field context, or is it transcript-in/text-out only (which would make it a *tier*, not a drop-in — the design's prompt inputs wouldn't all apply)?
+- **Interface**: does s1-mini take a bare transcript or a prompt shape? Can it accept our dictionary vocabulary and field context, or is it transcript-in/text-out only (which would make it a _tier_, not a drop-in — the design's prompt inputs wouldn't all apply)?
 - **Quality**: run the ticket-43 corpus through it against the gateway baseline once both exist.
 - **License**: the naming clause's exact terms; CC-BY-style attribution surface like Parakeet's.
 - **Fit**: how a local engine slots into the design — `CleanupClient` is already a seam over `OpenAICompatibleCleanup`; a second implementation behind the same seam is the natural shape. Whether it's the default, a fallback when unconfigured, or a picker choice is a grilling decision, not this ticket's.

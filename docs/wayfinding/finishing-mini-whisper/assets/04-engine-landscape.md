@@ -95,12 +95,12 @@ If the XCFramework is instead added directly to the Xcode project, use “Embed 
 
 ### Model container, quantization, and backend are separate choices
 
-| Layer | Examples | What it changes |
-| --- | --- | --- |
-| Model architecture/checkpoint | Whisper `base.en`, Whisper Turbo, Parakeet TDT v2 | Accuracy, language coverage, decoder behavior, and fundamental compute cost. This dominates the quality/latency tradeoff. |
-| Weight container | whisper.cpp's custom GGML `.bin`; transcribe.cpp's `.gguf` | Which runtime can load the weights and what metadata lives beside them. A container is not an accelerator. |
-| Quantization | F16, Q8, Q6, Q5, Q4 | Disk/RAM and often throughput, with a model- and runtime-specific accuracy tradeoff. |
-| Execution backend | CPU, Metal GPU, Core ML/ANE | Where computation runs. This dominates hardware utilization. |
+| Layer                         | Examples                                                   | What it changes                                                                                                           |
+| ----------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Model architecture/checkpoint | Whisper `base.en`, Whisper Turbo, Parakeet TDT v2          | Accuracy, language coverage, decoder behavior, and fundamental compute cost. This dominates the quality/latency tradeoff. |
+| Weight container              | whisper.cpp's custom GGML `.bin`; transcribe.cpp's `.gguf` | Which runtime can load the weights and what metadata lives beside them. A container is not an accelerator.                |
+| Quantization                  | F16, Q8, Q6, Q5, Q4                                        | Disk/RAM and often throughput, with a model- and runtime-specific accuracy tradeoff.                                      |
+| Execution backend             | CPU, Metal GPU, Core ML/ANE                                | Where computation runs. This dominates hardware utilization.                                                              |
 
 For Apple Silicon, **Metal is the default backend recommendation**. Both audited builders embed their Metal shader library; no separate `.metallib` should be copied. `transcribe.cpp` selects Metal automatically on arm64 Apple builds and exposes explicit backend selection. whisper.cpp sets `GGML_METAL=ON` and `GGML_METAL_EMBED_LIBRARY=ON`; at runtime keep `use_gpu` enabled, set `flash_attn = true`, and confirm the startup log identifies the Apple GPU.
 
@@ -122,12 +122,12 @@ Hex is no longer whisper.cpp prior art. At [`ca9642799024`, 2026-07-09](https://
 
 `transcribe.cpp` v0.1.3 is unusually useful evidence because it publishes GGUFs, full LibriSpeech test-clean WER, and end-to-end mel+encode+decode timings for both Whisper and Parakeet through the same runtime. That removes several apples-to-oranges comparisons from the initial screen.
 
-| Candidate | Language | Q5 size | Reported WER | Directional M4 Max Metal latency | Role in local benchmark |
-| --- | --- | ---: | ---: | ---: | --- |
-| Parakeet TDT 0.6B v2 `Q5_K_M` | English | 547 MB | 1.70% | Q4: 67 ms for 11 s audio | **Leading candidate.** Best reported English accuracy and fastest high-quality batch path in this set. |
-| Parakeet TDT 0.6B v3 `Q5_K_M` | 25 European languages | 565 MB | 1.92% | Q4: 76 ms for 11 s audio | Multilingual control. Use it if personal dictation quality beats v2 despite v2's benchmark advantage. |
-| Whisper large-v3-turbo `Q5_K_M` | Multilingual | 591 MB | 2.03% | Q4: 289 ms for 11 s audio | Whisper quality/control path; more mature model behavior and prompt support. |
-| Whisper `base.en` `Q5_K_M` | English | 61 MB | 4.16% | Q4: 50 ms for 11 s audio | Tiny-footprint control. It is fastest here, but gives up substantial benchmark accuracy. |
+| Candidate                       | Language              | Q5 size | Reported WER | Directional M4 Max Metal latency | Role in local benchmark                                                                                |
+| ------------------------------- | --------------------- | ------: | -----------: | -------------------------------: | ------------------------------------------------------------------------------------------------------ |
+| Parakeet TDT 0.6B v2 `Q5_K_M`   | English               |  547 MB |        1.70% |         Q4: 67 ms for 11 s audio | **Leading candidate.** Best reported English accuracy and fastest high-quality batch path in this set. |
+| Parakeet TDT 0.6B v3 `Q5_K_M`   | 25 European languages |  565 MB |        1.92% |         Q4: 76 ms for 11 s audio | Multilingual control. Use it if personal dictation quality beats v2 despite v2's benchmark advantage.  |
+| Whisper large-v3-turbo `Q5_K_M` | Multilingual          |  591 MB |        2.03% |        Q4: 289 ms for 11 s audio | Whisper quality/control path; more mature model behavior and prompt support.                           |
+| Whisper `base.en` `Q5_K_M`      | English               |   61 MB |        4.16% |         Q4: 50 ms for 11 s audio | Tiny-footprint control. It is fastest here, but gives up substantial benchmark accuracy.               |
 
 The M4 Max numbers are means after warmup on macOS 26.4.1 and are not target-machine predictions. The project reports Parakeet v2 Q8/Q4 at 68/67 ms, v3 at 74/76 ms, Turbo at 286/289 ms, and `base.en` at 50/50 ms for the 11-second JFK sample. Q5 latency was not published, so the table deliberately shows the measured Q4 neighbor rather than fabricating interpolation. Sources: [Parakeet v2](https://github.com/handy-computer/transcribe.cpp/blob/a94e021ef658dc7c788837341a13f6acea3baf3c/docs/models/parakeet-tdt-0.6b-v2.md), [Parakeet v3](https://github.com/handy-computer/transcribe.cpp/blob/a94e021ef658dc7c788837341a13f6acea3baf3c/docs/models/parakeet-tdt-0.6b-v3.md), [Turbo](https://github.com/handy-computer/transcribe.cpp/blob/a94e021ef658dc7c788837341a13f6acea3baf3c/docs/models/whisper-large-v3-turbo.md), and [`base.en`](https://github.com/handy-computer/transcribe.cpp/blob/a94e021ef658dc7c788837341a13f6acea3baf3c/docs/models/whisper-base.en.md).
 

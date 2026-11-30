@@ -9,7 +9,7 @@ blocked-by: []
 
 ## Question
 
-[Settings UI](16-settings-ui.md) was promoted to next, and it now owns the app's first window rather than a preferences sheet. Before that grilling opens, establish how comparable apps *organize* configuration: what panes exist, what lives in each, where history sits relative to settings, and which options exist at all. The [competitor audit](../assets/25-competitor-feature-audit.md) covered features; this covers arrangement.
+[Settings UI](16-settings-ui.md) was promoted to next, and it now owns the app's first window rather than a preferences sheet. Before that grilling opens, establish how comparable apps _organize_ configuration: what panes exist, what lives in each, where history sits relative to settings, and which options exist at all. The [competitor audit](../assets/25-competitor-feature-audit.md) covered features; this covers arrangement.
 
 ## Notes
 
@@ -18,7 +18,7 @@ blocked-by: []
 - Note specifically where each app puts the things MiniWhisper already has: hotkey binding, sounds toggle, launch at login, input device, model state. Today these are split across the menu and a hand-edited JSON file.
 - Note which options exist that MiniWhisper has never considered — the point of a survey is the option you didn't know to want.
 - macOS platform convention matters as much as competitor practice: what does a modern SwiftUI menu-bar app's settings window look like in 2026, and what do the HIG and `Settings` scene actually give you for free.
-- Retention presets and the audio toggle from [History](11-history.md)'s *Decisions carried* need a home in whatever shape this recommends. So does a keybind recorder.
+- Retention presets and the audio toggle from [History](11-history.md)'s _Decisions carried_ need a home in whatever shape this recommends. So does a keybind recorder.
 - Write findings as an asset (`assets/28-settings-information-architecture.md`) per research-ticket convention and link it from the resolution. Collect and recommend; the grilling decides.
 
 ## Resolution

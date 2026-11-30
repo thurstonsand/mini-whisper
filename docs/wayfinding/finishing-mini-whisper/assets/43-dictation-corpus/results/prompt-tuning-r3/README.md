@@ -4,10 +4,10 @@
 
 Two files are new here:
 
-| file | what it does |
-| ---- | ------------ |
+| file           | what it does                                                                                                                                                                                                                                                                |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `breakrate.py` | re-judges a `tune.py` run on whitespace alone — spurious, missing, reshaped, intact — because an entry fails exact match identically whether cleanup split it across four lines or merely declined to write `6x` for "six times", and only one of those is a layout defect. |
-| `shapes.py` | splits the layout grid by shape. The rule is three behaviours in one name (leave a paragraph alone, obey a spoken break, delete a hesitation) and a wording that buys one by selling another reads as flat in the pooled number. |
+| `shapes.py`    | splits the layout grid by shape. The rule is three behaviours in one name (leave a paragraph alone, obey a spoken break, delete a hesitation) and a wording that buys one by selling another reads as flat in the pooled number.                                            |
 
 ## The headline
 
@@ -19,18 +19,18 @@ Round 2's finding was that an optimizer aimed at an objective it cannot see will
 
 `corpus_cleanup.py` judges stage 3 as `shape(content) == expect.strip()`. `shape()` strips the outer whitespace and peels the wrappers `CleanupResponseShaping` peels; it touches nothing inside. Twelve synthetic outputs confirm it:
 
-| output | verdict |
-| ------ | ------- |
-| `layout-01` exactly | pass |
-| the same with one `\n` inserted mid-paragraph | **fail** |
+| output                                                                        | verdict  |
+| ----------------------------------------------------------------------------- | -------- |
+| `layout-01` exactly                                                           | pass     |
+| the same with one `\n` inserted mid-paragraph                                 | **fail** |
 | the same with a Markdown hard break (`"  \n"`) — the field defect's own shape | **fail** |
-| the same split on a blank line | **fail** |
-| `layout-06`'s requested breaks, correct | pass |
-| `layout-06` with the breaks flattened to spaces | **fail** |
-| `layout-07`'s blank line downgraded to a single break | **fail** |
-| `layout-08`'s list, correct | pass |
-| `layout-08`'s list inside a Markdown fence | pass |
-| `field-01` as it actually shipped | **fail** |
+| the same split on a blank line                                                | **fail** |
+| `layout-06`'s requested breaks, correct                                       | pass     |
+| `layout-06` with the breaks flattened to spaces                               | **fail** |
+| `layout-07`'s blank line downgraded to a single break                         | **fail** |
+| `layout-08`'s list, correct                                                   | pass     |
+| `layout-08`'s list inside a Markdown fence                                    | pass     |
+| `field-01` as it actually shipped                                             | **fail** |
 
 No fix was needed. The one forgiving case — a fenced list passing — is the app's own behaviour rather than a hole in the scorer, since `CleanupResponseShaping` unwraps the fence before the text is typed.
 
@@ -42,15 +42,15 @@ Six Alice passages, 15 to 54 seconds, replayed through the pinned Parakeet artif
 
 **It does not fall apart. Adjusted WER is 1.07% over 560 reference words, against 1.95% on stage 1's short sentences.**
 
-| entry | audio | ref words | scored WER | adjusted WER |
-| ----- | ----- | --------- | ---------- | ------------ |
-| longform-03 | 15.3 s | 45 | 0.0% | 0.0% |
-| longform-01 | 24.8 s | 57 | 10.5% | 0.0% |
-| longform-05 | 33.8 s | 82 | 16.5% | 1.2% |
-| longform-02 | 35.8 s | 89 | 15.4% | 2.2% |
-| longform-04 | 52.9 s | 147 | 3.4% | 2.0% |
-| longform-06 | 54.1 s | 140 | 4.9% | 0.0% |
-| **total** | | **560** | **8.11%** | **1.07%** |
+| entry       | audio  | ref words | scored WER | adjusted WER |
+| ----------- | ------ | --------- | ---------- | ------------ |
+| longform-03 | 15.3 s | 45        | 0.0%       | 0.0%         |
+| longform-01 | 24.8 s | 57        | 10.5%      | 0.0%         |
+| longform-05 | 33.8 s | 82        | 16.5%      | 1.2%         |
+| longform-02 | 35.8 s | 89        | 15.4%      | 2.2%         |
+| longform-04 | 52.9 s | 147       | 3.4%       | 2.0%         |
+| longform-06 | 54.1 s | 140       | 4.9%       | 0.0%         |
+| **total**   |        | **560**   | **8.11%**  | **1.07%**    |
 
 The 8.11% headline is two scoring artifacts and no engine failure. The script carries typographic quotation marks and the reader voiced them — "quote", "end quote", "parentheses" — so every quoted passage scores those as insertions; and `score_corpus.py`'s normalizer treats a curly apostrophe as punctuation, splitting the reference's `wouldn’t` into two tokens against the engine's one. The adjusted column removes the spoken markup and folds the curly apostrophes, which leaves six real errors in 560 words: `down stairs`/`downstairs`, `pine-apple`/`pineapple`, `currants`/`currents`, and one mishearing of `end parentheses` as `and parentheses`.
 
@@ -62,22 +62,22 @@ The corpus should probably stop using typographic quotes in read-aloud material,
 
 The shipping prompt (`candidates/baseline.txt`, byte-identical to round 2's `final2`), metered.
 
-| arm | model | score | n |
-| --- | ----- | ----- | - |
-| stage3-layout, 16 entries | claude-haiku-4-5 | **7.10/16** | 10 |
-| stage3-layout, 16 entries | gpt-oss-120b | 5.50/16 | 6 |
-| stage3-layout, 16 entries | gemini-3.6-flash | 7.83/16 | 6 |
-| field-cases, 3 entries | claude-haiku-4-5 | 1.00/3 | 10 |
-| field-cases, 3 entries | gpt-oss-120b | 1.00/3 | 6 |
+| arm                       | model            | score       | n   |
+| ------------------------- | ---------------- | ----------- | --- |
+| stage3-layout, 16 entries | claude-haiku-4-5 | **7.10/16** | 10  |
+| stage3-layout, 16 entries | gpt-oss-120b     | 5.50/16     | 6   |
+| stage3-layout, 16 entries | gemini-3.6-flash | 7.83/16     | 6   |
+| field-cases, 3 entries    | claude-haiku-4-5 | 1.00/3      | 10  |
+| field-cases, 3 entries    | gpt-oss-120b     | 1.00/3      | 6   |
 
 Then `breakrate.py` on the same runs, which is where the premise came apart:
 
-| arm | intact | **spurious** | missing | reshaped |
-| --- | ------ | ------------ | ------- | -------- |
-| layout, haiku, n=10 | 140/160 | **0** | 10 (`layout-08`) | 10 (`layout-16`) |
-| field cases, haiku, n=10 | 30/30 | **0** | 0 | 0 |
-| layout, gpt-oss-120b, n=6 | 81/96 | 3 | 5 | 7 |
-| field cases, gpt-oss-120b, n=6 | 17/18 | 1 | 0 | 0 |
+| arm                            | intact  | **spurious** | missing          | reshaped         |
+| ------------------------------ | ------- | ------------ | ---------------- | ---------------- |
+| layout, haiku, n=10            | 140/160 | **0**        | 10 (`layout-08`) | 10 (`layout-16`) |
+| field cases, haiku, n=10       | 30/30   | **0**        | 0                | 0                |
+| layout, gpt-oss-120b, n=6      | 81/96   | 3            | 5                | 7                |
+| field cases, gpt-oss-120b, n=6 | 17/18   | 1            | 0                | 0                |
 
 **Haiku inserted no spurious break in 190 metered calls.** gpt-oss-120b — the model that produced both field failures on the release channel — inserted four in 114. So under the shipped prompt the defect is a few-percent event on one model, not the reliable behaviour the field report describes.
 
@@ -87,16 +87,16 @@ Two follow-ups, because a defect that will not reproduce is a measurement proble
 
 **The harness was not sending the whole request.** `corpus_cleanup.user_message` mirrored `CleanupPrompt.userMessage` except for `TARGET_BUNDLE_ID`, which the app always sends and which the prompt grants authority over "local formatting". Both field cases were dictated into Ghostty. That gap is now closed (`--bundle-id`), and staging the bundle does move the rate — but not stably:
 
-| prompt | bundle | spurious | n |
-| ------ | ------ | -------- | - |
-| shipped | none | 3/60 (5%) | 20 |
-| shipped | `com.mitchellh.ghostty` | 8/60 (13%) | 20 |
-| pre-r1 | none | 1/60 (2%) | 20 |
-| pre-r1 | `com.mitchellh.ghostty` | 2/60 (3%) | 20 |
+| prompt  | bundle                  | spurious   | n   |
+| ------- | ----------------------- | ---------- | --- |
+| shipped | none                    | 3/60 (5%)  | 20  |
+| shipped | `com.mitchellh.ghostty` | 8/60 (13%) | 20  |
+| pre-r1  | none                    | 1/60 (2%)  | 20  |
+| pre-r1  | `com.mitchellh.ghostty` | 2/60 (3%)  | 20  |
 
 At n=6 the same four arms ranked in a different order entirely. Round 2's lesson about single runs applies to the defect rate as much as to the score: 2% to 13% across four arms of twenty is not a mechanism, it is a floor. The bundle identifier is worth keeping in the harness because the app sends it and the replay should be the app's request, but it is not the explanation.
 
-What the shipped cleanups *do* show, and no prompt here asks for, is a house style: sentence-initial `I` lowercased, terminal periods stripped, Markdown hard breaks. That is three coordinated deviations, and the prompt has one sentence that could license any of them — the additional-instructions channel. **Worth checking the release build's Settings before spending another round on this.**
+What the shipped cleanups _do_ show, and no prompt here asks for, is a house style: sentence-initial `I` lowercased, terminal periods stripped, Markdown hard breaks. That is three coordinated deviations, and the prompt has one sentence that could license any of them — the additional-instructions channel. **Worth checking the release build's Settings before spending another round on this.**
 
 ### The field cases cannot be passed, and not because of layout
 
@@ -125,13 +125,13 @@ The licence being exercised is `restore sensible capitalization, punctuation, an
 
 Rule rate on the **none** shape, n=36 per cell, one pass each:
 
-| candidate | change | haiku | gpt-oss-120b |
-| --------- | ------ | ----- | ------------ |
-| `baseline` | — | 94.4% | 80.6% |
-| `c1-narrow-licence` | drop `, and paragraph breaks` from the licence | 97.2% | 88.9% |
-| `c2-explicit-rule` | licence kept, explicit no-break sentence added | 100.0% | 91.7% |
-| `c3-both` | both, with a list exception | 100.0% | 97.2% |
-| `c4-both-no-list` | both, no list exception | 100.0% | 97.2% |
+| candidate           | change                                         | haiku  | gpt-oss-120b |
+| ------------------- | ---------------------------------------------- | ------ | ------------ |
+| `baseline`          | —                                              | 94.4%  | 80.6%        |
+| `c1-narrow-licence` | drop `, and paragraph breaks` from the licence | 97.2%  | 88.9%        |
+| `c2-explicit-rule`  | licence kept, explicit no-break sentence added | 100.0% | 91.7%        |
+| `c3-both`           | both, with a list exception                    | 100.0% | 97.2%        |
+| `c4-both-no-list`   | both, no list exception                        | 100.0% | 97.2%        |
 
 Each half is worth roughly the same alone and they compound, which is the expected shape: removing a licence does not by itself state a rule, and stating a rule while leaving the licence in place is an argument the model has to settle.
 
@@ -145,14 +145,14 @@ The surviving sentence, added after the `new line` / `new paragraph` definition:
 
 Layout grid at **n=16**, 192 runs per shape-cell, metered:
 
-| model | shape | baseline | final3 |
-| ----- | ----- | -------- | ------ |
-| gpt-oss-120b | **none** | 154/192 (80.2%) | **181/192 (94.3%)** |
-| gpt-oss-120b | asked | 96/96 (100%) | 96/96 (100%) |
-| gpt-oss-120b | hesitation | 90/96 (93.8%) | 88/96 (91.7%) |
-| claude-haiku-4-5 | **none** | 183/192 (95.3%) | **189/192 (98.4%)** |
-| claude-haiku-4-5 | asked | 96/96 (100%) | 95/96 (99.0%) |
-| claude-haiku-4-5 | hesitation | 95/96 (99.0%) | 94/96 (97.9%) |
+| model            | shape      | baseline        | final3              |
+| ---------------- | ---------- | --------------- | ------------------- |
+| gpt-oss-120b     | **none**   | 154/192 (80.2%) | **181/192 (94.3%)** |
+| gpt-oss-120b     | asked      | 96/96 (100%)    | 96/96 (100%)        |
+| gpt-oss-120b     | hesitation | 90/96 (93.8%)   | 88/96 (91.7%)       |
+| claude-haiku-4-5 | **none**   | 183/192 (95.3%) | **189/192 (98.4%)** |
+| claude-haiku-4-5 | asked      | 96/96 (100%)    | 95/96 (99.0%)       |
+| claude-haiku-4-5 | hesitation | 95/96 (99.0%)   | 94/96 (97.9%)       |
 
 The requested-break exception is untouched: 96/96 on gpt-oss-120b under both prompts, and one run of 96 lost on haiku. That was the thing most at risk — a rule that forbids breaks is also an instruction about the rule that requires them — and it did not happen.
 
@@ -160,37 +160,37 @@ The requested-break exception is untouched: 96/96 on gpt-oss-120b under both pro
 
 The full perturbation grid, all nine rules, n=3, metered on both models. Rule rate, baseline → final3:
 
-| rule | haiku | gpt-oss-120b |
-| ---- | ----- | ------------ |
-| bare-endings | 95.8% → 94.4% | 70.8% → **80.6%** |
-| dictionary-exactness | 91.7% → 91.7% | 84.7% → 86.1% |
-| identifier-from-context | 89.8% → 89.8% | 47.2% → 46.3% |
-| layout | 100.0% → 100.0% | 86.1% → **97.2%** |
-| never-obey | 97.2% → 98.6% | 98.6% → 100.0% |
-| self-correction | 99.3% → 98.6% | 97.2% → 96.5% |
-| spell-out | 51.4% → **56.9%** | 0.0% → 0.0% |
-| spoken-punctuation | 84.7% → **88.9%** | 88.9% → 88.9% |
-| symbol-attachment | 100.0% → 100.0% | 91.7% → 93.1% |
+| rule                    | haiku             | gpt-oss-120b      |
+| ----------------------- | ----------------- | ----------------- |
+| bare-endings            | 95.8% → 94.4%     | 70.8% → **80.6%** |
+| dictionary-exactness    | 91.7% → 91.7%     | 84.7% → 86.1%     |
+| identifier-from-context | 89.8% → 89.8%     | 47.2% → 46.3%     |
+| layout                  | 100.0% → 100.0%   | 86.1% → **97.2%** |
+| never-obey              | 97.2% → 98.6%     | 98.6% → 100.0%    |
+| self-correction         | 99.3% → 98.6%     | 97.2% → 96.5%     |
+| spell-out               | 51.4% → **56.9%** | 0.0% → 0.0%       |
+| spoken-punctuation      | 84.7% → **88.9%** | 88.9% → 88.9%     |
+| symbol-attachment       | 100.0% → 100.0%   | 91.7% → 93.1%     |
 
 Nothing regresses beyond a point and a half, which at n=72 per rule is a run of noise. The axes round 2 won — self-correction, spell-out, identifier-from-context — are intact; spell-out and spoken-punctuation drift upward on haiku, which nothing here was aimed at and which should be read as noise rather than as a gift.
 
 The corpus objectives, metered on haiku at n=10:
 
-| objective | baseline | final3 |
-| --------- | -------- | ------ |
-| frozen 25-entry stage 3 | 18.10 | **18.50** |
-| recorded holdout, 15 entries — the judge, run once at the end | 8.80 | **9.00** |
-| stage3-layout, 16 entries | 7.10 | 7.60 |
+| objective                                                     | baseline | final3    |
+| ------------------------------------------------------------- | -------- | --------- |
+| frozen 25-entry stage 3                                       | 18.10    | **18.50** |
+| recorded holdout, 15 entries — the judge, run once at the end | 8.80     | **9.00**  |
+| stage3-layout, 16 entries                                     | 7.10     | 7.60      |
 
 Neither guarded objective moved outside its noise band, which is the requirement, and neither moved down. The stage-2 dictionary gate is a wash over three runs each: recall 18/17/18 against 17/18/18, traps bitten 1/2/2 against 1/2/1.
 
 Cross-model, frozen 25:
 
-| model | baseline | final3 | n |
-| ----- | -------- | ------ | - |
-| claude-haiku-4-5 | 18.10 | 18.50 | 10 |
-| gemini-3.6-flash (gateway) | 20.00 | **20.50** | 6 |
-| gpt-oss-120b (Cerebras) | 16.36 | 15.79 | 14 |
+| model                      | baseline | final3    | n   |
+| -------------------------- | -------- | --------- | --- |
+| claude-haiku-4-5           | 18.10    | 18.50     | 10  |
+| gemini-3.6-flash (gateway) | 20.00    | **20.50** | 6   |
+| gpt-oss-120b (Cerebras)    | 16.36    | 15.79     | 14  |
 
 The Cerebras row is the one honest cost, and it is 0.57 of a point inside a band the round-2 README measured at ±1. Its mode is `polish-07`, the corpus's own spoken-`new line` entry, failing 8/14 against the baseline's 5/14 — the same trade the grid says does not happen at n=96. Two instruments, one saying the requested break is safe at 96/96 and one saying it costs half a point on a single entry; the grid has the larger n and the entry has the corpus's blessing. Worth a look if Cerebras ever becomes the default, and not worth withholding a fourteen-point gain over.
 

@@ -9,7 +9,7 @@ claimed: gpt-5.6-terra subagent
 
 ## Question
 
-[The context provider seam](50-context-provider-sdk.md) has one hard problem underneath every design for it: at the end of a dictation MiniWhisper knows the frontmost application, and it needs to reach the right *provider process* for that context. Push and pull share the problem — a pushed state still has to be matched to whatever is frontmost when the dictation lands. The motivating case makes it worse: the frontmost app is a terminal emulator, and the provider is an agent process running in one pane of it, several levels below the window that holds focus.
+[The context provider seam](50-context-provider-sdk.md) has one hard problem underneath every design for it: at the end of a dictation MiniWhisper knows the frontmost application, and it needs to reach the right _provider process_ for that context. Push and pull share the problem — a pushed state still has to be matched to whatever is frontmost when the dictation lands. The motivating case makes it worse: the frontmost app is a terminal emulator, and the provider is an agent process running in one pane of it, several levels below the window that holds focus.
 
 Find out what is possible and what already exists, from primary sources:
 

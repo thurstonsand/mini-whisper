@@ -33,13 +33,13 @@ A cold explicit managed-engine bind to Thurston's iPhone read back the requested
 
 A later controlled probe established that the limitation belongs to the HAL backend rather than a timing race. Apple's [Continuity Camera sample](https://github.com/apple/sample-code/tree/main/ContinuityCam) discovers `.microphone` and `.external` AVCapture devices and swaps `AVCaptureDeviceInput` in `Camera.swift` without changing the system default; the local probe reproduced that sanctioned app-local route:
 
-| Probe | Result |
-| --- | --- |
-| Cold explicit AVAudioEngine HAL bind | Device readback succeeded; zero callbacks |
-| AVCaptureSession on the same iPhone | 281 sample buffers; high-level Continuity handshake succeeded |
-| Explicit AVAudioEngine bind after AVCaptureSession | Zero callbacks |
-| Explicit AVAudioEngine bind during a running AVCaptureSession | Zero callbacks |
-| Temporary system-default mutation with an unbound engine | Nonempty buffers; pass |
+| Probe                                                         | Result                                                        |
+| ------------------------------------------------------------- | ------------------------------------------------------------- |
+| Cold explicit AVAudioEngine HAL bind                          | Device readback succeeded; zero callbacks                     |
+| AVCaptureSession on the same iPhone                           | 281 sample buffers; high-level Continuity handshake succeeded |
+| Explicit AVAudioEngine bind after AVCaptureSession            | Zero callbacks                                                |
+| Explicit AVAudioEngine bind during a running AVCaptureSession | Zero callbacks                                                |
+| Temporary system-default mutation with an unbound engine      | Nonempty buffers; pass                                        |
 
 Neither preparing earlier nor choosing the input bus format changes the outcome. Continuity capture is unreachable through MiniWhisper's current app-local HAL/AVAudioEngine binding, but it is not an OS impossibility: AVCaptureSession is Apple's documented app-local backend and captured 281 buffers while HAL stayed silent before, after, and during that session. MiniWhisper excludes both wired and wireless Continuity transport types from explicit enumeration and resolution until it gains that backend. A Continuity microphone remains usable through **System Default** when macOS selects it, while a previously persisted explicit Continuity UID is preserved and truthfully falls back to the current default.
 

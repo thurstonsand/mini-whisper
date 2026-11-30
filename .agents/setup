@@ -15,6 +15,6 @@ fi
 
 echo "Installing Linux-compatible development tools"
 "$mise_bin" trust --yes mise.toml
-"$mise_bin" install --yes hk swiftformat markdownlint-cli2 ruff
+"$mise_bin" install --yes hk swiftformat biome ruff
 
 echo "Orb setup completed in $((SECONDS - started))s"

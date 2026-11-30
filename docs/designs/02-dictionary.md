@@ -42,11 +42,13 @@ Lives beside `settings.json` in the running channel's application support direct
 
 ```json
 {
-  "vocabulary": [
-    { "text": "MiniWhisper", "addedAt": "2026-08-10T21:00:00Z" }
-  ],
+  "vocabulary": [{ "text": "MiniWhisper", "addedAt": "2026-08-10T21:00:00Z" }],
   "corrections": [
-    { "misspelling": "mini whisperer", "text": "MiniWhisper", "addedAt": "2026-08-10T21:00:00Z" }
+    {
+      "misspelling": "mini whisperer",
+      "text": "MiniWhisper",
+      "addedAt": "2026-08-10T21:00:00Z"
+    }
   ]
 }
 ```
@@ -69,7 +71,7 @@ As the settings mockup settled it: rows not selectable, click opens the edit she
 
 ### Quick add (menu)
 
-A view-based `NSMenuItem` under the menu's transcript items. (Amended after user review of the shipped first pass; interaction settled by [ticket 34](../wayfinding/finishing-mini-whisper/tickets/34-quick-add-disclosure-spike.md).) Collapsed, it is one native-looking "Add to Dictionary…" row — selection-material hover pill, full-row click target. Clicking it (one-way) expands the item in place — frame-driven resize; intrinsic invalidation is ignored under tracking — to a word field plus a "Misheard as…" disclosure row of the same native appearance, itself one-way expanding to the misspelling field beneath the taught word (disclosure order: taught on top, misheard revealed below). An always-enabled, left-aligned Add button sits beside Return; an invalid submit shakes the form instead of disabling anything. Click focuses; Tab traverses; Return or Add commits and closes the menu; Escape dismisses the menu and discards the draft — that dismissal *is* the abort. Because the menu window never becomes key, the insertion caret is a layer-backed overlay child of the focused field, and focus moves must `endEditing` the previously-editing cell or it draws blank. Proven across [ticket 33](../wayfinding/finishing-mini-whisper/tickets/33-quick-add-menu-spike.md) and [ticket 34](../wayfinding/finishing-mini-whisper/tickets/34-quick-add-disclosure-spike.md).
+A view-based `NSMenuItem` under the menu's transcript items. (Amended after user review of the shipped first pass; interaction settled by [ticket 34](../wayfinding/finishing-mini-whisper/tickets/34-quick-add-disclosure-spike.md).) Collapsed, it is one native-looking "Add to Dictionary…" row — selection-material hover pill, full-row click target. Clicking it (one-way) expands the item in place — frame-driven resize; intrinsic invalidation is ignored under tracking — to a word field plus a "Misheard as…" disclosure row of the same native appearance, itself one-way expanding to the misspelling field beneath the taught word (disclosure order: taught on top, misheard revealed below). An always-enabled, left-aligned Add button sits beside Return; an invalid submit shakes the form instead of disabling anything. Click focuses; Tab traverses; Return or Add commits and closes the menu; Escape dismisses the menu and discards the draft — that dismissal _is_ the abort. Because the menu window never becomes key, the insertion caret is a layer-backed overlay child of the focused field, and focus moves must `endEditing` the previously-editing cell or it draws blank. Proven across [ticket 33](../wayfinding/finishing-mini-whisper/tickets/33-quick-add-menu-spike.md) and [ticket 34](../wayfinding/finishing-mini-whisper/tickets/34-quick-add-disclosure-spike.md).
 
 ### CTC assets
 

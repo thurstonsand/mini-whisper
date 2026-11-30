@@ -81,6 +81,6 @@ No credentials, so these are named rather than ranked — each is a plausible wa
 - **Deepgram Nova-3** — a `keyterm` channel of the same family as Scribe's `keyterms`, and the streaming-latency incumbent. AssemblyAI's own comparison (citing Hamming.ai over 4M production calls) puts it at 516 ms P50 / 9.87% WER on telephony, which is a different task than dictation; the reason to care is the keyterm channel plus a streaming path Parakeet does not have.
 - **AssemblyAI Universal-3 Pro Streaming** — the same benchmark's winner at 307 ms P50 / 8.14% WER, with natural-language prompting and dynamic key terms. If a streaming profile ever exists, this is the first thing to measure.
 - **OpenAI gpt-transcribe** — takes both a prompt and a keyword list, so it would land as a third point on the ASR-conditioning curve between whisper's imitation and Gemini's obedience.
-- **Mistral Voxtral** (Apache 2.0, incl. a 4B realtime variant) — the only unmeasured candidate that could be a *local* engine, which is the one axis where Scribe cannot compete.
+- **Mistral Voxtral** (Apache 2.0, incl. a 4B realtime variant) — the only unmeasured candidate that could be a _local_ engine, which is the one axis where Scribe cannot compete.
 
 Benchmarks quoted here are the providers' own or their competitors'; none of them is this corpus, and the only number worth acting on is one measured on your own audio.

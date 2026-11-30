@@ -6,12 +6,12 @@ The mature local runtime is whisper.cpp's established Whisper implementation. wh
 
 ## Larger Whisper checkpoints through whisper.cpp v1.9.1/Metal
 
-| Checkpoint | Artifact | Cold load | Warm median | 93.5 s fixture | Corpus WER | Peak RSS | Observed failure |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| Small.en Q5_1 | 181 MiB | 93 ms | 272 ms | 945 ms | 3.38% | 432 MiB | Accuracy rejected by Thurston |
-| **Medium.en Q5_0** | **514 MiB** | **182 ms** | **605 ms** | **2,187 ms** | **3.13%** | **901 MiB** | No catastrophic fixture |
-| large-v3-turbo Q5_0 | 547 MiB | 167 ms | 560 ms | 2,240 ms | 3.95% | 853 MiB | Repeated a trailing sentence on the 66.8 s fixture |
-| large-v3 Q5_0 | 1,031 MiB | 287 ms | 1,025 ms | 3,864 ms | 12.85% | 2,054 MiB | Repeated one sentence seven times on the 79.4 s fixture |
+| Checkpoint          |    Artifact |  Cold load | Warm median | 93.5 s fixture | Corpus WER |    Peak RSS | Observed failure                                        |
+| ------------------- | ----------: | ---------: | ----------: | -------------: | ---------: | ----------: | ------------------------------------------------------- |
+| Small.en Q5_1       |     181 MiB |      93 ms |      272 ms |         945 ms |      3.38% |     432 MiB | Accuracy rejected by Thurston                           |
+| **Medium.en Q5_0**  | **514 MiB** | **182 ms** |  **605 ms** |   **2,187 ms** |  **3.13%** | **901 MiB** | No catastrophic fixture                                 |
+| large-v3-turbo Q5_0 |     547 MiB |     167 ms |      560 ms |       2,240 ms |      3.95% |     853 MiB | Repeated a trailing sentence on the 66.8 s fixture      |
+| large-v3 Q5_0       |   1,031 MiB |     287 ms |    1,025 ms |       3,864 ms |     12.85% |   2,054 MiB | Repeated one sentence seven times on the 79.4 s fixture |
 
 Aqua's raw transcript remains an independent baseline rather than hand-corrected truth. The full large-v3 aggregate is dominated by one obvious repetition loop; model size did not produce monotonically better dictation behavior.
 

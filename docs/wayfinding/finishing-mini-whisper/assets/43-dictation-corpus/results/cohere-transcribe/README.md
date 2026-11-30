@@ -4,11 +4,11 @@ The same built-in-microphone recordings as `results/built-in`, replayed through 
 
 Model: `CohereLabs/cohere-transcribe-03-2026` revision `b1eacc2686a3d08ceaae5f24a88b1d519620bc09`, upstream `model.safetensors` (4,131,862,976 bytes, SHA-256 `987bd3e141c7bfdb5a78f5db11397ee7737308357e6cc0a3f36a4979b158137a`). This is the unquantized upstream run: no 4- or 8-bit conversion was applied. Python 3.14.6, NumPy 2.5.2, and `huggingface-hub` 1.28.0. Machine: Apple M4 Pro, 48 GB RAM, macOS 26.5.2 (25F84). Weights live in `~/.cache/huggingface/`, outside the repository.
 
-| file | what it is |
-| ---- | ---------- |
-| `stage1.jsonl` | raw engine output |
-| `stage1-score.json` | WER detail, per entry |
-| `stage3-raw.jsonl` | raw transcripts for the cleanup matrix |
+| file                | what it is                             |
+| ------------------- | -------------------------------------- |
+| `stage1.jsonl`      | raw engine output                      |
+| `stage1-score.json` | WER detail, per entry                  |
+| `stage3-raw.jsonl`  | raw transcripts for the cleanup matrix |
 
 Produced with:
 
@@ -22,9 +22,9 @@ uv run --with 'mlx-audio>=0.4.2' --with sentencepiece python transcribe_cohere.p
 
 ## Headline
 
-| stage | result |
-| ----- | ------ |
-| 1 | WER **3.41%** (6S 1D 0I over 205 words), 20/25 entries clean, 97 ms median / 108 ms mean / 263 ms max |
+| stage | result                                                                                                |
+| ----- | ----------------------------------------------------------------------------------------------------- |
+| 1     | WER **3.41%** (6S 1D 0I over 205 words), 20/25 entries clean, 97 ms median / 108 ms mean / 263 ms max |
 
 Cohere is much lighter than the prior Core ML route but still trails Parakeet's 1.95% WER and 55 ms median. It is faster than the measured whisper.cpp alternatives, which each scored 3.90% at 422–487 ms median, while improving their WER by one error on this corpus.
 

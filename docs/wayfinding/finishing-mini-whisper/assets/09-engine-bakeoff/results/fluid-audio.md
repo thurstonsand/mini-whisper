@@ -4,14 +4,14 @@ FluidAudio v0.15.5 was built as an isolated Swift package and tested against the
 
 ## Results
 
-| Runtime | Model | Long-form path | Cached load | Warm median | Warm p95 | 93.5 s fixture | Corpus WER | Peak RSS | Cancel response |
-| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| FluidAudio | Parakeet v2 | Default 15 s overlap | 125 ms | 98 ms | 222 ms | 238 ms | 3.21% | 170 MiB | 75 ms |
-| FluidAudio | Parakeet v3 | Default 15 s overlap | 89 ms | 107 ms | 226 ms | 246 ms | 3.29% | 188 MiB | 110 ms |
-| FluidAudio | Parakeet v3 | No mel context | 93 ms | 110 ms | 244 ms | 244 ms | 3.87% | 188 MiB | 108 ms |
-| FluidAudio | Parakeet v3 | Dual-decode arbitration | 92 ms | 216 ms | 643 ms | 755 ms | 3.87% | 155 MiB | 34 ms |
-| transcribe.cpp | Parakeet v3 | One-shot Metal | 120 ms | 172 ms | 965 ms | 1087 ms | 2.55% | 1654 MiB | 1020 ms |
-| whisper.cpp | Whisper Medium.en | One-shot Metal | 182 ms | 605 ms | 1844 ms | 2187 ms | 3.13% | 901 MiB | not measured |
+| Runtime        | Model             | Long-form path          | Cached load | Warm median | Warm p95 | 93.5 s fixture | Corpus WER | Peak RSS | Cancel response |
+| -------------- | ----------------- | ----------------------- | ----------: | ----------: | -------: | -------------: | ---------: | -------: | --------------: |
+| FluidAudio     | Parakeet v2       | Default 15 s overlap    |      125 ms |       98 ms |   222 ms |         238 ms |      3.21% |  170 MiB |           75 ms |
+| FluidAudio     | Parakeet v3       | Default 15 s overlap    |       89 ms |      107 ms |   226 ms |         246 ms |      3.29% |  188 MiB |          110 ms |
+| FluidAudio     | Parakeet v3       | No mel context          |       93 ms |      110 ms |   244 ms |         244 ms |      3.87% |  188 MiB |          108 ms |
+| FluidAudio     | Parakeet v3       | Dual-decode arbitration |       92 ms |      216 ms |   643 ms |         755 ms |      3.87% |  155 MiB |           34 ms |
+| transcribe.cpp | Parakeet v3       | One-shot Metal          |      120 ms |      172 ms |   965 ms |        1087 ms |      2.55% | 1654 MiB |         1020 ms |
+| whisper.cpp    | Whisper Medium.en | One-shot Metal          |      182 ms |      605 ms |  1844 ms |        2187 ms |      3.13% |  901 MiB |    not measured |
 
 The FluidAudio RSS values are later-process high-water marks. Core ML and ANE allocations are not directly comparable with native Metal process accounting.
 

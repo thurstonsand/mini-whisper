@@ -2,19 +2,19 @@
 
 The same built-in-microphone recordings as `results/built-in`, replayed through whisper.cpp instead of the app's Parakeet engine. Engine: `whisper-cli` 1.9.2 (Homebrew `whisper-cpp`, ggml 0.20.2, Metal + BLAS backends), model `ggml-medium.en.bin` (1,533,774,781 bytes, sha256 `cc37e93478338ec7700281a7ac30a10128929eb8f427dda2e865faa8f6da4356`, from huggingface `ggerganov/whisper.cpp`, unquantized f16). Flags: `--language en --no-timestamps --output-json`, everything else default — 5 beams, best-of 5, temperature fallback on, 4 threads, flash attention on. Machine: Apple M4 Pro, 48 GiB, macOS 26.5.2. Models live in `~/.cache/whisper.cpp`, outside the repo.
 
-| file | what it is |
-| ---- | ---------- |
-| `stage1.jsonl` | raw engine output |
-| `stage1-score.json` | WER detail, per entry |
-| `stage3-raw.jsonl` | the transcripts the cleanup matrix is scored on |
+| file                | what it is                                      |
+| ------------------- | ----------------------------------------------- |
+| `stage1.jsonl`      | raw engine output                               |
+| `stage1-score.json` | WER detail, per entry                           |
+| `stage3-raw.jsonl`  | the transcripts the cleanup matrix is scored on |
 
 Produced by `./transcribe_whisper.py --stage <jsonl> --recordings <dir> --output <out.jsonl> --model ~/.cache/whisper.cpp/ggml-medium.en.bin`.
 
 ## Headline
 
-| stage | result |
-| ----- | ------ |
-| 1 | WER **3.90%** (8S 0D 0I over 205 words), 17/25 entries clean, 422 ms median / 425 ms mean / 498 ms max |
+| stage | result                                                                                                 |
+| ----- | ------------------------------------------------------------------------------------------------------ |
+| 1     | WER **3.90%** (8S 0D 0I over 205 words), 17/25 entries clean, 422 ms median / 425 ms mean / 498 ms max |
 
 Same WER as large-v3-turbo by a different route: one more substitution, no insertion, one fewer clean entry — and it is faster, which makes the English-only medium the better of the two whisper options on this corpus. Both still lose to Parakeet's 1.95% at a 55 ms median.
 

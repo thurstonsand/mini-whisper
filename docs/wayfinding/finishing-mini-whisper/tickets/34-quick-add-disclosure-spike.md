@@ -18,7 +18,7 @@ The shipped quick add ([13](13-dictionary.md), built on [33](33-quick-add-menu-s
    - **D. Submenu** — the form lives in a submenu, sized at its own open; no in-place resize.
    - **E. Popover** — the menu item closes the menu and opens an `NSPopover` form off the status item.
 
-Field-order note for correction forms: test misheard-first reading order (*what it heard → what it should be*); review flagged the shipped word-first order as feeling backwards.
+Field-order note for correction forms: test misheard-first reading order (_what it heard → what it should be_); review flagged the shipped word-first order as feeling backwards.
 
 ## What the spike must prove
 

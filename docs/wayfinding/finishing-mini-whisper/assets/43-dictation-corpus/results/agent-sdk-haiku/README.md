@@ -6,26 +6,26 @@ The SDK session is stripped to the bone: no tools, no MCP servers, no settings s
 
 Three arms:
 
-| directory | arm | what it measures |
-| --------- | --- | ---------------- |
-| `.` | fresh session per entry, thinking disabled | the app's shape, and the parity comparison against the API-direct run |
-| `persistent-session/` | one session for all 27 entries, thinking disabled | whether reusing a session amortizes the startup cost |
-| `adaptive-thinking/` | fresh session per entry, SDK default | what the SDK does when nothing tells it not to think |
+| directory             | arm                                               | what it measures                                                      |
+| --------------------- | ------------------------------------------------- | --------------------------------------------------------------------- |
+| `.`                   | fresh session per entry, thinking disabled        | the app's shape, and the parity comparison against the API-direct run |
+| `persistent-session/` | one session for all 27 entries, thinking disabled | whether reusing a session amortizes the startup cost                  |
+| `adaptive-thinking/`  | fresh session per entry, SDK default              | what the SDK does when nothing tells it not to think                  |
 
-| file | what it is |
-| ---- | ---------- |
-| `stage3-claude-haiku-4-5.jsonl` | per-entry cleaned text, match, cleanup latency, ASR latency |
-| `stage3-claude-haiku-4-5-score.json` | pass rate, per-tag table, cleanup and end-to-end latency |
+| file                                      | what it is                                                                      |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| `stage3-claude-haiku-4-5.jsonl`           | per-entry cleaned text, match, cleanup latency, ASR latency                     |
+| `stage3-claude-haiku-4-5-score.json`      | pass rate, per-tag table, cleanup and end-to-end latency                        |
 | `stage3-claude-haiku-4-5-sdk-timing.json` | the SDK's own split of each entry: session init, model round trip, token counts |
 
 ## Headline
 
-| arm | exact match | cleanup median | end to end median | startup per entry | throughput |
-| --- | ----------- | -------------- | ----------------- | ----------------- | ---------- |
-| API-direct (`built-in-r2`) | 17/27 (63.0%) | 638 ms | 696 ms | — | 84 entries/min |
-| **Agent SDK, fresh session** | **17/27 (63.0%)** | 993 ms | 1047 ms | 255 ms | 59 entries/min |
-| Agent SDK, persistent session | 17/27 (63.0%) | 627 ms | 685 ms | 4 ms | 85 entries/min |
-| Agent SDK, adaptive thinking | 15/27 (55.6%) | 4371 ms | 4425 ms | 253 ms | 6 entries/min |
+| arm                           | exact match       | cleanup median | end to end median | startup per entry | throughput     |
+| ----------------------------- | ----------------- | -------------- | ----------------- | ----------------- | -------------- |
+| API-direct (`built-in-r2`)    | 17/27 (63.0%)     | 638 ms         | 696 ms            | —                 | 84 entries/min |
+| **Agent SDK, fresh session**  | **17/27 (63.0%)** | 993 ms         | 1047 ms           | 255 ms            | 59 entries/min |
+| Agent SDK, persistent session | 17/27 (63.0%)     | 627 ms         | 685 ms            | 4 ms              | 85 entries/min |
+| Agent SDK, adaptive thinking  | 15/27 (55.6%)     | 4371 ms        | 4425 ms           | 253 ms            | 6 entries/min  |
 
 Cleanup latency mean/min/max: fresh 1015 / 879 / 1590 ms, persistent 705 / 521 / 1262 ms, API-direct 715 / 523 / 1296 ms. ASR contributes a 55 ms median on top. Nothing was throttled in any arm; the subscription served 81 cleanups across the three runs without a single rate limit.
 
@@ -49,10 +49,10 @@ Something, but not much. A control probe with a one-token system prompt and a tw
 
 That overhead does not explain a score delta, because there is no score delta to explain. The two arms fail nine of the same ten entries. They differ on exactly two, and in opposite directions:
 
-| entry | expect | API-direct | Agent SDK (fresh) |
-| ----- | ------ | ---------- | ----------------- |
-| `polish-02` | `Can you post the numbers in the channel?` | pass | dropped the question mark |
-| `polish-15` | `Look in /usr/local/bin.` | `/user/local/bin` | pass |
+| entry       | expect                                     | API-direct        | Agent SDK (fresh)         |
+| ----------- | ------------------------------------------ | ----------------- | ------------------------- |
+| `polish-02` | `Can you post the numbers in the channel?` | pass              | dropped the question mark |
+| `polish-15` | `Look in /usr/local/bin.`                  | `/user/local/bin` | pass                      |
 
 `polish-15` is the entry no model has ever recovered — inferring `usr` from spoken "user" — and this run got it. That is sampling luck in both directions, not a property of the transport. The other nine are the corpus's standing set: `polish-01`, `polish-07`, `polish-11` (quote/unquote Parakeet never delivered), `polish-19`, `polish-20`, `polish-22`, `polish-30`, `polish-36`, `polish-37`. `polish-07` is failed by both arms for different reasons — the endpoint gets the text and loses the single-newline layout, the SDK leaves one `period` untranslated on top of it — and the persistent session is the only arm that has ever matched it exactly.
 

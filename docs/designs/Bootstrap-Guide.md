@@ -1,7 +1,5 @@
 # MiniWhisper Bootstrap Guide
 
-<!-- markdownlint-disable MD010 -- Makefile code blocks require hard tabs -->
-
 A step-by-step guide to scaffolding a macOS menu bar dictation app using **only Apple-native tooling** plus whisper.cpp.
 
 ## Constraints
@@ -83,7 +81,6 @@ These steps require Xcode's GUI. Do them once, then work from CLI.
 1. Select target → **Signing & Capabilities**
 2. Click **+ Capability**
 3. Add:
-
    - **App Sandbox** (required for distribution)
    - Under App Sandbox, enable:
      - ✅ Audio Input (for microphone access)

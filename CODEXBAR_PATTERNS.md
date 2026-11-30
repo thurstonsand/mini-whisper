@@ -720,7 +720,7 @@ var menuObservationToken: Int {
 }
 ```
 
-**Purpose**: A single access point that automatically invalidates when *any* observable property changes. Used in `withObservationTracking` to track broad categories of changes.
+**Purpose**: A single access point that automatically invalidates when _any_ observable property changes. Used in `withObservationTracking` to track broad categories of changes.
 
 ---
 
@@ -1029,15 +1029,15 @@ func specs(
 
 ## Summary: Pattern Benefits for Menu Bar Apps
 
-| Pattern | Problem Solved | When to Use |
-| --------- | ------- | ----------- |
-| **Enum Registries** | Global state in testable way | Plugin systems, feature flags |
-| **AppKit + SwiftUI Hybrid** | Fast animations + modern UI | Menu bar apps, system tools |
-| **Protocol DI** | Testability without mocking frameworks | All business logic |
-| **@Observable Stores** | Reactive updates without SwiftUI View | NSObject-based controllers |
-| **withObservationTracking** | Manual subscription in AppKit | AppKit NSObject lifecycle |
-| **ObjectIdentifier** | Hashable keys for non-hashable objects | Menu/view lifetime tracking |
-| **Recursive Re-subscription** | Consistent observation across changes | Observation tracking in loops |
-| **Consecutive Failure Gates** | Suppress transient errors | Network-dependent data |
-| **Lazy Async Loading** | Avoid blocking UI on startup | Keychain, expensive I/O |
-| **Closure Capture in Specs** | Context-specific behavior | Provider-specific logic |
+| Pattern                       | Problem Solved                         | When to Use                   |
+| ----------------------------- | -------------------------------------- | ----------------------------- |
+| **Enum Registries**           | Global state in testable way           | Plugin systems, feature flags |
+| **AppKit + SwiftUI Hybrid**   | Fast animations + modern UI            | Menu bar apps, system tools   |
+| **Protocol DI**               | Testability without mocking frameworks | All business logic            |
+| **@Observable Stores**        | Reactive updates without SwiftUI View  | NSObject-based controllers    |
+| **withObservationTracking**   | Manual subscription in AppKit          | AppKit NSObject lifecycle     |
+| **ObjectIdentifier**          | Hashable keys for non-hashable objects | Menu/view lifetime tracking   |
+| **Recursive Re-subscription** | Consistent observation across changes  | Observation tracking in loops |
+| **Consecutive Failure Gates** | Suppress transient errors              | Network-dependent data        |
+| **Lazy Async Loading**        | Avoid blocking UI on startup           | Keychain, expensive I/O       |
+| **Closure Capture in Specs**  | Context-specific behavior              | Provider-specific logic       |

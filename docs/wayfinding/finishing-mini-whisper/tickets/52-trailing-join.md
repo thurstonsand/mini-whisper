@@ -14,7 +14,7 @@ Put the caret immediately before existing text and dictate. The transcript arriv
 
 > Only the text before the insertion point matters: a paste replaces the selection, so the selected text is on its way out.
 
-That justification is about the *selection*, not about text after the caret, and it quietly became a rule about both. `FocusedTextContext` captures `after` and `afterWasTruncated`, and the cleanup prompt already stages `AFTER_CARET` — so the fact is captured, reaches the model, and is then ignored by the one component whose job is joining. The deterministic layer never sees it. `FocusedTextContext.swift:120` is the only construction site, and it passes `before` alone.
+That justification is about the _selection_, not about text after the caret, and it quietly became a rule about both. `FocusedTextContext` captures `after` and `afterWasTruncated`, and the cleanup prompt already stages `AFTER_CARET` — so the fact is captured, reaches the model, and is then ignored by the one component whose job is joining. The deterministic layer never sees it. `FocusedTextContext.swift:120` is the only construction site, and it passes `before` alone.
 
 ## What has to be decided before it is fixed
 

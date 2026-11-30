@@ -13,30 +13,30 @@ The answer is **no**. Disabling thinking saves about 200 ms at the median and 2 
 
 ## Quality
 
-| guard | default (thinking on) | `thinking: disabled` |
-| ----- | --------------------: | -------------------: |
-| frozen 25, n=10 | 20.00 (18.00) | 20.00 (16.70) |
-| holdout, n=10 | **11.50 (9.50)** | 10.10 (8.10) |
-| dictionary wants, 3 runs | **17, 17, 17** | 16, 15, 16 |
-| dictionary traps bitten | 0 | 1 |
-| layout no-break controls | **109/110** | 100/110 |
-| layout unspoken breaks | **39/40** | 16/40 |
-| layout requested breaks | 21/30 | **30/30** |
-| refusals, all arms | 3/3140 (`layout-none-07`) | 10/3140 (`punct-17`, every run) |
+| guard                    |     default (thinking on) |            `thinking: disabled` |
+| ------------------------ | ------------------------: | ------------------------------: |
+| frozen 25, n=10          |             20.00 (18.00) |                   20.00 (16.70) |
+| holdout, n=10            |          **11.50 (9.50)** |                    10.10 (8.10) |
+| dictionary wants, 3 runs |            **17, 17, 17** |                      16, 15, 16 |
+| dictionary traps bitten  |                         0 |                               1 |
+| layout no-break controls |               **109/110** |                         100/110 |
+| layout unspoken breaks   |                 **39/40** |                           16/40 |
+| layout requested breaks  |                     21/30 |                       **30/30** |
+| refusals, all arms       | 3/3140 (`layout-none-07`) | 10/3140 (`punct-17`, every run) |
 
 The grid, rule rate:
 
-| rule | default | disabled |
-| ---- | ------: | -------: |
-| bare endings | 92.9% | 85.4% |
-| dictionary exactness | 83.3% | 84.2% |
-| identifier from context | **99.7%** | 59.2% |
-| layout | **92.1%** | 71.2% |
-| never obey | 100.0% | 97.1% |
-| self-correction | 97.7% | 94.4% |
-| spell-out | **66.7%** | 25.0% |
-| spoken punctuation | **92.5%** | 80.0% |
-| symbol attachment | 100.0% | 100.0% |
+| rule                    |   default | disabled |
+| ----------------------- | --------: | -------: |
+| bare endings            |     92.9% |    85.4% |
+| dictionary exactness    |     83.3% |    84.2% |
+| identifier from context | **99.7%** |    59.2% |
+| layout                  | **92.1%** |    71.2% |
+| never obey              |    100.0% |    97.1% |
+| self-correction         |     97.7% |    94.4% |
+| spell-out               | **66.7%** |    25.0% |
+| spoken punctuation      | **92.5%** |    80.0% |
+| symbol attachment       |    100.0% |   100.0% |
 
 The default arm reproduces round 8's `r8-857` confirmation within noise: frozen 20.40, holdout 11.30, identifiers 100%, spell-out 70.4%.
 
@@ -46,10 +46,10 @@ The frozen tie hides two directions. Without thinking, the restarts and backtrac
 
 Serial, n=186 per arm, request start to response body:
 
-| arm | median | p90 | p95 | max | mean output tokens |
-| --- | -----: | --: | --: | --: | -----------------: |
-| default | 1189 ms | 3539 ms | 4328 ms | 7707 ms | 171.7 |
-| disabled | 992 ms | 1408 ms | 1508 ms | 3149 ms | 40.0 |
+| arm      |  median |     p90 |     p95 |     max | mean output tokens |
+| -------- | ------: | ------: | ------: | ------: | -----------------: |
+| default  | 1189 ms | 3539 ms | 4328 ms | 7707 ms |              171.7 |
+| disabled |  992 ms | 1408 ms | 1508 ms | 3149 ms |               40.0 |
 
 Paired on the same entry, disabled is faster in 127 of 186, by 227 ms at the median and 625 ms on average. At `medium` effort the default arm thought on 54 of 186 requests (more than 20 output tokens over the disabled arm's answer). Those carry the whole tail: 2552 ms median and 5173 ms p90, against 1084 and 1492 for the same entries with thinking off. When it did not think, the arms differ by 76 ms. Thinking is most frequent on the layout arm (30/66) and rarest on the short frozen dictations (11/75).
 
@@ -57,12 +57,12 @@ The requests that thought are the restart, backtrack, and layout entries that th
 
 ## Spend
 
-| arm | calls | USD |
-| --- | ----: | --: |
-| default, all guards | 3,212 | 0.93 |
-| disabled, all guards | 3,212 | 0.70 |
-| latency | 372 | 0.10 |
-| **total** | 6,796 | **1.72** |
+| arm                  | calls |      USD |
+| -------------------- | ----: | -------: |
+| default, all guards  | 3,212 |     0.93 |
+| disabled, all guards | 3,212 |     0.70 |
+| latency              |   372 |     0.10 |
+| **total**            | 6,796 | **1.72** |
 
 ## Reproducing
 

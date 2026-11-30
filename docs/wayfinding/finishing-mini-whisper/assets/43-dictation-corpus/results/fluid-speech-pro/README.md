@@ -20,23 +20,23 @@ Produced with `./bakeoff.py run fluid-speech-pro fluid-speech-pro-coreml fluid-s
 
 ## Headline
 
-| measure | Parakeet v2 | Pro, Core ML | Pro, `.nemo` | Pro, clean mode |
-| --- | --- | --- | --- | --- |
-| Stage 1 WER (205 words) | **1.95%** (4S) | 2.93% (6S) | 2.93% (6S) | 2.44% (5S) |
-| Stage 1 holdout WER (122 words) | 2.46% | 2.46% | 2.46% | 2.46% |
-| Longform WER (567 words) | 8.11% | 9.17% | 7.23% | **5.64%** |
-| Field cases WER (say seeded from v2) | **0.38%** | 3.77% | 1.89% | 6.42% |
-| Stage 3 raw vs verbatim `say` | 12.88% | 9.15% | 9.83% | **5.42%** |
-| Stage 2 bare `wants` / holdout | **5/18 · 5/10** | 3/18 · 3/10 | 3/18 · 3/10 | 2/18 · 4/10 |
-| Stage 2 boosted `wants` · traps | 16/18 · 5/8 | **17/18** · 5/8 | — | — |
-| Stage 2 holdout boosted | 9/10 · 0/6 | 9/10 · 0/6 | — | — |
-| Seam fixtures: duplicated or dropped | 0 | 0 | 0 | 0 |
-| Short-utterance latency (stage 1 median) | 39.9 ms | **37.8 ms** | 75.1 ms | 75.3 ms |
-| Long-audio latency (longform / seam median) | **109 / 160 ms** | 154 / 199 ms | 574 / 620 ms | 326 / 645 ms |
-| Model on disk | **464 MB** | 1,228 MB | 2,518 MB | 2,628 MB |
-| First process load (download + compile) | 25.9 s | 22.4 s | 12.2 s | 12.7 s |
-| Warm load (median) | 0.30 s | **0.28 s** | 11.2 s | 11.5 s |
-| Replay peak RSS, first / warm processes | **968 / 104–133 MiB** | 2,374 / 102–148 MiB | 5.8 GiB every process | 5.8 GiB |
+| measure                                     | Parakeet v2           | Pro, Core ML        | Pro, `.nemo`          | Pro, clean mode |
+| ------------------------------------------- | --------------------- | ------------------- | --------------------- | --------------- |
+| Stage 1 WER (205 words)                     | **1.95%** (4S)        | 2.93% (6S)          | 2.93% (6S)            | 2.44% (5S)      |
+| Stage 1 holdout WER (122 words)             | 2.46%                 | 2.46%               | 2.46%                 | 2.46%           |
+| Longform WER (567 words)                    | 8.11%                 | 9.17%               | 7.23%                 | **5.64%**       |
+| Field cases WER (say seeded from v2)        | **0.38%**             | 3.77%               | 1.89%                 | 6.42%           |
+| Stage 3 raw vs verbatim `say`               | 12.88%                | 9.15%               | 9.83%                 | **5.42%**       |
+| Stage 2 bare `wants` / holdout              | **5/18 · 5/10**       | 3/18 · 3/10         | 3/18 · 3/10           | 2/18 · 4/10     |
+| Stage 2 boosted `wants` · traps             | 16/18 · 5/8           | **17/18** · 5/8     | —                     | —               |
+| Stage 2 holdout boosted                     | 9/10 · 0/6            | 9/10 · 0/6          | —                     | —               |
+| Seam fixtures: duplicated or dropped        | 0                     | 0                   | 0                     | 0               |
+| Short-utterance latency (stage 1 median)    | 39.9 ms               | **37.8 ms**         | 75.1 ms               | 75.3 ms         |
+| Long-audio latency (longform / seam median) | **109 / 160 ms**      | 154 / 199 ms        | 574 / 620 ms          | 326 / 645 ms    |
+| Model on disk                               | **464 MB**            | 1,228 MB            | 2,518 MB              | 2,628 MB        |
+| First process load (download + compile)     | 25.9 s                | 22.4 s              | 12.2 s                | 12.7 s          |
+| Warm load (median)                          | 0.30 s                | **0.28 s**          | 11.2 s                | 11.5 s          |
+| Replay peak RSS, first / warm processes     | **968 / 104–133 MiB** | 2,374 / 102–148 MiB | 5.8 GiB every process | 5.8 GiB         |
 
 The Core ML build's six stage 1 errors are colonel→kernel and daemon→demon, which v2 shares, plus steady→study, their→the, brake→break and cache→cash; it fixes v2's week→weak and cash→cache. Five of the six are [fluid-speech-mini](../fluid-speech-mini/)'s errors, and the total is the 2.93% that both Mini and stock v3 in [fluid-parakeet-v3](../fluid-parakeet-v3/) scored. Pro trades Mini's chopped→chops for brake→break. Whatever FluidVoice trained into Pro does not reach these confusables. The `.nemo` makes the same errors, except that it hears colonel correctly and writes colonel for "kernel" instead.
 
@@ -59,11 +59,11 @@ Like Mini, Pro keeps the meta-speech v2 deletes, which is most of its stage 3 ga
 
 ## Files
 
-| file | what it is |
-| --- | --- |
-| `<engine>/*.jsonl` | per-run transcripts, `asr-replay` or `transcribe_fluid_speech.py` |
-| `<engine>/runtime/*.json` | per-process identity, load seconds, peak RSS, model bytes, download seconds |
+| file                           | what it is                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------------- |
+| `<engine>/*.jsonl`             | per-run transcripts, `asr-replay` or `transcribe_fluid_speech.py`            |
+| `<engine>/runtime/*.json`      | per-process identity, load seconds, peak RSS, model bytes, download seconds  |
 | `<engine>/seam-fixtures.jsonl` | fixture definitions `seam_fixtures.py build` writes (deterministic, seed 43) |
-| `comparison.txt` | `bakeoff.py compare` over all four engines |
+| `comparison.txt`               | `bakeoff.py compare` over all four engines                                   |
 
 The Core ML candidate is the `fluidSpeechPro` entry in `SpeechModel.catalogue`, kept as the worked example of a third-party conversion. The NeMo engines are `SCRIPTED` targets in `bakeoff.py`.

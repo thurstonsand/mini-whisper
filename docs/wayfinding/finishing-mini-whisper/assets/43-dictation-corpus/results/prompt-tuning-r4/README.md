@@ -4,26 +4,26 @@
 
 Three things changed about the instrument before any of it was believable, and two of them changed mid-round on the maintainer's instruction:
 
-| change | why |
-| ------ | --- |
-| **the harness stages additional instructions** | `CleanupPrompt.systemMessage(additionalInstructions:)` is what the app sends; `builtIn` is what three rounds optimized. `--additional-instructions` now assembles the two exactly as the Swift does, frame sentence lifted out of the source rather than copied. |
-| **`api.anthropic.com` is gone** | not gated, removed. The scoring loops were the whole bill and the same `claude-haiku-4-5` is reachable free over the Claude subscription. `tune.transport()` is the single door to inference and now takes `calls` and `metered` as keyword-only arguments with no defaults, so a caller that has not worked out its cost cannot compile. |
-| **one profile, not a matrix** | the v1 factory profile, Parakeet + `claude-haiku-4-5`. [Ticket 43](../../../../tickets/43-coded-speech-corpus.md) settled the cross-model question and [ticket 47](../../../../tickets/47-cleanup-endpoint-profiles.md) turned it into profiles; prompt tuning is downstream of that now. |
+| change                                         | why                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **the harness stages additional instructions** | `CleanupPrompt.systemMessage(additionalInstructions:)` is what the app sends; `builtIn` is what three rounds optimized. `--additional-instructions` now assembles the two exactly as the Swift does, frame sentence lifted out of the source rather than copied.                                                                          |
+| **`api.anthropic.com` is gone**                | not gated, removed. The scoring loops were the whole bill and the same `claude-haiku-4-5` is reachable free over the Claude subscription. `tune.transport()` is the single door to inference and now takes `calls` and `metered` as keyword-only arguments with no defaults, so a caller that has not worked out its cost cannot compile. |
+| **one profile, not a matrix**                  | the v1 factory profile, Parakeet + `claude-haiku-4-5`. [Ticket 43](../../../../tickets/43-coded-speech-corpus.md) settled the cross-model question and [ticket 47](../../../../tickets/47-cleanup-endpoint-profiles.md) turned it into profiles; prompt tuning is downstream of that now.                                                 |
 
 **Every number below is a subscription-transport number** unless it says otherwise. That is not the same instrument rounds 1 to 3 used, and the difference is measured rather than assumed — see step 1. Where a historical figure appears it is labelled as belonging to the old transport and is never differenced against a new one.
 
 Two files are new here:
 
-| file | what it does |
-| ---- | ------------ |
+| file            | what it does                                                                                                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `layoutrate.py` | `breakrate.py` split by what the entry is asking for. The arm now contains four entries that want a break nobody spoke and two long controls that must not get one; pooled, a prompt that never breaks anything scores 18/22 intact and looks excellent. |
-| `exemplars/` | the refreshed prior art: five permissively licensed cleanup prompts as plain text, a research memo, and a machine-readable index. `leakcheck.py` now fails a candidate that reproduces five consecutive words of any of them. |
+| `exemplars/`    | the refreshed prior art: five permissively licensed cleanup prompts as plain text, a research memo, and a machine-readable index. `leakcheck.py` now fails a candidate that reproduces five consecutive words of any of them.                            |
 
 ## The headline
 
 **The register rewrite is a legibility win at equal score everywhere except the one rule this round added, where it costs half the effect — so it does not ship.** On the frozen 25 it is a tie (16.50 to 17.10 across four register variants against the incumbent's 16.70, n=10 each). On the nine-rule grid it is a wash. On the recorded holdout it is a tie. But the paragraph rule that this round exists to get right fires 75 times in 80 inside the incumbent's prose and 41 times in 80 inside the terse rewrite, and that is not a stylistic preference, it is 34 dictations.
 
-**And the paragraph rule had to be ordered, not permitted.** Four wordings of it — the shipped absolute one, round 3's narrowed one, an imperative one, and a narrow-but-imperative one — all produce the wanted break **0 times in 80**. The wording that works says *"You must... Find every place... This is required, not optional"*, and it produces it **75 times in 80 while leaving single-subject dictations whole 220 times in 220**.
+**And the paragraph rule had to be ordered, not permitted.** Four wordings of it — the shipped absolute one, round 3's narrowed one, an imperative one, and a narrow-but-imperative one — all produce the wanted break **0 times in 80**. The wording that works says _"You must... Find every place... This is required, not optional"_, and it produces it **75 times in 80 while leaving single-subject dictations whole 220 times in 220**.
 
 ## Step 0 — the instructions the app was actually sending
 
@@ -43,14 +43,14 @@ and its proposed replacement:
 
 The shipped cleanups showed three coordinated deviations: sentence-initial `I` lowercased, terminal periods stripped, Markdown hard breaks. Measured on the three field cases replayed with their own audio and their own bundle identifier, n=20 (metered, before the transport change):
 
-| arm | model | lowercase `i` | no final period | **spurious break** |
-| --- | ----- | ------------- | --------------- | ------------------ |
-| no instructions | haiku | 0/60 | 0/60 | 0/60 |
-| old, live text | haiku | 48/60 | 50/60 | **0/60** |
-| new, proposed text | haiku | **59/60** | **60/60** | **0/60** |
-| no instructions | gpt-oss-120b | 0/60 | 0/60 | 1/60 |
-| old, live text | gpt-oss-120b | 43/60 | 60/60 | **0/60** |
-| new, proposed text | gpt-oss-120b | 42/60 | 60/60 | **0/60** |
+| arm                | model        | lowercase `i` | no final period | **spurious break** |
+| ------------------ | ------------ | ------------- | --------------- | ------------------ |
+| no instructions    | haiku        | 0/60          | 0/60            | 0/60               |
+| old, live text     | haiku        | 48/60         | 50/60           | **0/60**           |
+| new, proposed text | haiku        | **59/60**     | **60/60**       | **0/60**           |
+| no instructions    | gpt-oss-120b | 0/60          | 0/60            | 1/60               |
+| old, live text     | gpt-oss-120b | 43/60         | 60/60           | **0/60**           |
+| new, proposed text | gpt-oss-120b | 42/60         | 60/60           | **0/60**           |
 
 **The instructions are the lowercase `i` and the missing periods exactly, and they are not the line breaks.** The templated layout grid agrees: on the `none` shape at n=8, 96 runs per cell, the no-break rate under the live instructions is 100.0% on haiku and 93.8% on gpt-oss-120b, against 96.9% for both without them. Zero spurious breaks in 60 replays of the very dictations that produced them, on the model that produced them, under the settings that were live. The hypothesis had two field cases behind it and it is wrong.
 
@@ -66,12 +66,12 @@ The maintainer's instruction was that the Anthropic key pays for transcription a
 
 **What it costs is 1.80 points, and the loss is concentrated rather than diffuse:**
 
-| prompt | transport | frozen 25 | n |
-| ------ | --------- | --------- | - |
-| `CleanupPrompt.builtIn` after round 3 | `api.anthropic.com` (old instrument) | 18.50 | 10 |
-| the same prompt, unchanged | Agent SDK (this round's instrument) | **16.70** | 10 |
+| prompt                                | transport                            | frozen 25 | n   |
+| ------------------------------------- | ------------------------------------ | --------- | --- |
+| `CleanupPrompt.builtIn` after round 3 | `api.anthropic.com` (old instrument) | 18.50     | 10  |
+| the same prompt, unchanged            | Agent SDK (this round's instrument)  | **16.70** | 10  |
 
-`polish-07` goes from failing 0 of 10 to **10 of 10**, leaving the dictated word *period* standing inside "the review period" — the one place in the corpus where the spoken command is also a plausible noun. `polish-02` drops a question mark 5 times in 10, and `polish-15` writes `/user/local/bin` 7 times against 4. Round 2 measured the same gap at 2.75 points on a different prompt and lost the same entries, so this replicates rather than being one afternoon's weather.
+`polish-07` goes from failing 0 of 10 to **10 of 10**, leaving the dictated word _period_ standing inside "the review period" — the one place in the corpus where the spoken command is also a plausible noun. `polish-02` drops a question mark 5 times in 10, and `polish-15` writes `/user/local/bin` 7 times against 4. Round 2 measured the same gap at 2.75 points on a different prompt and lost the same entries, so this replicates rather than being one afternoon's weather.
 
 So: **every number from rounds 1 through 3 is on the far side of a line.** They are not wrong, they are not comparable, and this round re-baselined rather than differencing across it.
 
@@ -87,14 +87,14 @@ The four projects it already names have not moved: VoiceInk's template, Whisperi
 
 Same mechanical measure for every prompt: word tokens over sentences ending in terminal punctuation.
 
-| prompt | words | sentences | words/sentence | bullets |
-| ------ | ----: | --------: | -------------: | ------: |
-| MiniWhisper, incumbent | 523 | 26 | **20.1** | 0 |
-| Yappy | 205 | 23 | 8.9 | 7 |
-| Whisper Dictate | 216 | 9 | 24.0 | 18 |
-| Whisper Local | 21 | 3 | 7.0 | 0 |
-| OpenWhispr | 338 | 22 | 15.4 | 8 |
-| Voicebox | 552 | 36 | 15.3 | 19 |
+| prompt                 | words | sentences | words/sentence | bullets |
+| ---------------------- | ----: | --------: | -------------: | ------: |
+| MiniWhisper, incumbent |   523 |        26 |       **20.1** |       0 |
+| Yappy                  |   205 |        23 |            8.9 |       7 |
+| Whisper Dictate        |   216 |         9 |           24.0 |      18 |
+| Whisper Local          |    21 |         3 |            7.0 |       0 |
+| OpenWhispr             |   338 |        22 |           15.4 |       8 |
+| Voicebox               |   552 |        36 |           15.3 |      19 |
 
 Token-weighted, the five permissive prompts average **14.3 words per sentence and 52 list rules over 1,332 words**. Ours is 41% longer by sentence and is the only one in the set that expresses every executable rule as a paragraph. The maintainer's read of the register was correct, and it is worth noting that two of the five — Yappy and Whisper Dictate — explicitly instruct paragraph breaks at topic changes, which is independent prior-art support for the product objection that started this round.
 
@@ -112,25 +112,25 @@ Three of eighteen proposals were rejected for quoting the corpus, all three for 
 
 ### What the register cost
 
-| objective | incumbent | `hand-register` | `auto-register` | n |
-| --------- | --------- | --------------- | --------------- | - |
-| frozen 25 | 16.70 | 16.50 | **17.00** | 10 |
-| recorded holdout, 15 entries | 9.50 | 9.40 (with final8 rule) | — | 10 |
-| stage-2 dictionary gate | 1 trap, 1 missed want | — | — | 3 runs |
+| objective                    | incumbent             | `hand-register`         | `auto-register` | n      |
+| ---------------------------- | --------------------- | ----------------------- | --------------- | ------ |
+| frozen 25                    | 16.70                 | 16.50                   | **17.00**       | 10     |
+| recorded holdout, 15 entries | 9.50                  | 9.40 (with final8 rule) | —               | 10     |
+| stage-2 dictionary gate      | 1 trap, 1 missed want | —                       | —               | 3 runs |
 
 A tie, three times over. The nine-rule grid at n=4 (96 runs per rule) says the same thing with one exception:
 
-| rule | incumbent | `final8` (ships) | `hand-register-final8` |
-| ---- | --------- | ---------------- | ---------------------- |
-| bare-endings | 99.0% | 96.9% | 95.8% |
-| dictionary-exactness | 91.7% | 91.7% | 91.7% |
-| identifier-from-context | 85.4% | 86.8% | **91.0%** |
-| layout | 100.0% | 100.0% | 100.0% |
-| never-obey | 99.0% | 96.9% | 99.0% |
-| self-correction | 96.4% | 97.9% | 97.4% |
-| spell-out | 59.4% | 56.2% | **63.5%** |
-| spoken-punctuation | 89.6% | 87.5% | **82.3%** |
-| symbol-attachment | 100.0% | 100.0% | 100.0% |
+| rule                    | incumbent | `final8` (ships) | `hand-register-final8` |
+| ----------------------- | --------- | ---------------- | ---------------------- |
+| bare-endings            | 99.0%     | 96.9%            | 95.8%                  |
+| dictionary-exactness    | 91.7%     | 91.7%            | 91.7%                  |
+| identifier-from-context | 85.4%     | 86.8%            | **91.0%**              |
+| layout                  | 100.0%    | 100.0%           | 100.0%                 |
+| never-obey              | 99.0%     | 96.9%            | 99.0%                  |
+| self-correction         | 96.4%     | 97.9%            | 97.4%                  |
+| spell-out               | 59.4%     | 56.2%            | **63.5%**              |
+| spoken-punctuation      | 89.6%     | 87.5%            | **82.3%**              |
+| symbol-attachment       | 100.0%    | 100.0%           | 100.0%                 |
 
 Nothing moves more than a few points, in either direction, and the terse rewrite wins two rules and loses one. On that evidence alone the honest verdict would be: equal score, better legibility, ship it.
 
@@ -140,27 +140,27 @@ So the round's answer to its own headline question is: **a prompt in that regist
 
 ## Step 4 — the paragraph rule, which had to be ordered
 
-Round 3 shipped *"A line break is never invented"* and the maintainer rejected it on product grounds: other dictation products do insert a paragraph break at a natural turn of subject. The arm grew to 22 entries — four `unspoken-break` dictations whose `expect` carries a blank line at a genuine subject change with nothing said aloud, and two long single-subject controls so the signal cannot degenerate into "long input, add a break" — and all six were recorded. Raws are frozen in `stage3-layout-raw.jsonl`; the first sixteen are round 3's, untouched.
+Round 3 shipped _"A line break is never invented"_ and the maintainer rejected it on product grounds: other dictation products do insert a paragraph break at a natural turn of subject. The arm grew to 22 entries — four `unspoken-break` dictations whose `expect` carries a blank line at a genuine subject change with nothing said aloud, and two long single-subject controls so the signal cannot degenerate into "long input, add a break" — and all six were recorded. Raws are frozen in `stage3-layout-raw.jsonl`; the first sixteen are round 3's, untouched.
 
 Six wordings, n=20, 80 unspoken-break runs and 220 no-break runs per arm:
 
-| wording | shape | **unspoken break produced** | single-subject left whole |
-| ------- | ----- | --------------------------: | ------------------------: |
-| `baseline-r3` — *a line break is never invented* | forbids | 0/80 (0%) | 220/220 |
-| `final4-topic-shift` — *belongs only where a long dictation plainly turns* | permits | 0/80 (0%) | 218/220 |
-| `final5-directive` — *start a new paragraph there* | directs, politely | 0/80 (0%) | 220/220 |
-| `final6-subject-split` — *put a blank line at the move* | directs, narrowly | 0/80 (0%) | 220/220 |
-| `final7-no-tail` — the same without its restrictive clause | directs, narrowly | 0/80 (0%) | 220/220 |
-| `probe/blunt` — *you must… find every place… required, not optional* | orders | 50/80 (63%) | 220/220 |
-| **`final8-emphatic-tail`** — orders, then fences | orders | **75/80 (94%)** | **220/220** |
+| wording                                                                    | shape             | **unspoken break produced** | single-subject left whole |
+| -------------------------------------------------------------------------- | ----------------- | --------------------------: | ------------------------: |
+| `baseline-r3` — _a line break is never invented_                           | forbids           |                   0/80 (0%) |                   220/220 |
+| `final4-topic-shift` — _belongs only where a long dictation plainly turns_ | permits           |                   0/80 (0%) |                   218/220 |
+| `final5-directive` — _start a new paragraph there_                         | directs, politely |                   0/80 (0%) |                   220/220 |
+| `final6-subject-split` — _put a blank line at the move_                    | directs, narrowly |                   0/80 (0%) |                   220/220 |
+| `final7-no-tail` — the same without its restrictive clause                 | directs, narrowly |                   0/80 (0%) |                   220/220 |
+| `probe/blunt` — _you must… find every place… required, not optional_       | orders            |                 50/80 (63%) |                   220/220 |
+| **`final8-emphatic-tail`** — orders, then fences                           | orders            |             **75/80 (94%)** |               **220/220** |
 
 Four wordings at exactly zero, and the fifth at 94%. That is not a gradient, it is a threshold.
 
-**The disambiguating probe says the entries are fine and the model is willing.** Handed one blatant two-subject transcript — a broken espresso machine, then *"Completely different topic now"*, then a wedding in Vermont — the polite directive wording breaks it **10 times in 10**. Handed the corpus's own subject turn, which pivots on *"On a different note"*, the same wording breaks it **0 times in 10** and the ordering wording breaks it **10 times in 10**. So haiku can paginate, and will, and the only question was ever how hard it was asked. A permissive rule is not a weak instruction, it is no instruction: it tells the model what it *may* do, and a model with no urge to do it does nothing.
+**The disambiguating probe says the entries are fine and the model is willing.** Handed one blatant two-subject transcript — a broken espresso machine, then _"Completely different topic now"_, then a wedding in Vermont — the polite directive wording breaks it **10 times in 10**. Handed the corpus's own subject turn, which pivots on _"On a different note"_, the same wording breaks it **0 times in 10** and the ordering wording breaks it **10 times in 10**. So haiku can paginate, and will, and the only question was ever how hard it was asked. A permissive rule is not a weak instruction, it is no instruction: it tells the model what it _may_ do, and a model with no urge to do it does nothing.
 
-**The restrictive clause is not what suppressed it — emphasis is.** `final6` and `final7` differ only by the presence of *"Break nowhere else: sentences that develop one point are one paragraph however many of them there are"*, and both score 0/80. `blunt` and `final8` differ by the same clause, and the fenced one scores **75/80 against 50/80**. The fence is not a brake; paired with an order it is a boundary, and the model applies the rule more confidently for knowing where it stops. This was worth the two extra arms — the obvious reading of `final6`'s failure was that the fence had cancelled the directive, and that reading is wrong.
+**The restrictive clause is not what suppressed it — emphasis is.** `final6` and `final7` differ only by the presence of _"Break nowhere else: sentences that develop one point are one paragraph however many of them there are"_, and both score 0/80. `blunt` and `final8` differ by the same clause, and the fenced one scores **75/80 against 50/80**. The fence is not a brake; paired with an order it is a boundary, and the model applies the rule more confidently for knowing where it stops. This was worth the two extra arms — the obvious reading of `final6`'s failure was that the fence had cancelled the directive, and that reading is wrong.
 
-**And it costs the controls nothing.** `layout-21` and `layout-22`, the long single-subject dictations written for exactly this failure, are unbroken in every one of 20 runs under every wording tried, including the ordering ones. The templated grid's `none` shape gives up 4 points (99.0% → 94.8%, 96 runs) and that number deserves a caveat rather than a defence: **that shape's carriers are three or four unrelated Harvard sentences**, which is to say genuinely multi-subject material, so a rule asking for subject splits arguably *should* fire there. The grid was built when the correct behaviour was "never break" and it has quietly become the wrong instrument for this rule. Noted for whoever revises it.
+**And it costs the controls nothing.** `layout-21` and `layout-22`, the long single-subject dictations written for exactly this failure, are unbroken in every one of 20 runs under every wording tried, including the ordering ones. The templated grid's `none` shape gives up 4 points (99.0% → 94.8%, 96 runs) and that number deserves a caveat rather than a defence: **that shape's carriers are three or four unrelated Harvard sentences**, which is to say genuinely multi-subject material, so a rule asking for subject splits arguably _should_ fire there. The grid was built when the correct behaviour was "never break" and it has quietly become the wrong instrument for this rule. Noted for whoever revises it.
 
 `layout-17` accounts for 4 of the 5 remaining misses, and `layout-19` for the fifth.
 
@@ -172,14 +172,14 @@ Four wordings at exactly zero, and the fifth at 94%. That is not a gradient, it 
 
 Everything the incumbent is guarded on, `final8-emphatic-tail` against it, subscription transport throughout:
 
-| objective | incumbent | ships | n |
-| --------- | --------- | ----- | - |
-| frozen 25 | 16.70 | 16.70 | 10 |
-| recorded holdout, 15 entries — the judge, run once at the end | 9.50 | 9.40 | 10 |
-| stage-2 dictionary gate | 1 trap bitten (`Keychain`), 1 want missed (`tuistory`) | identical | 3 runs each |
-| nine-rule grid | see table above | nothing beyond 2.1 points | 4 |
-| layout arm, no-break entries | 220/220 | 220/220 | 20 |
-| layout arm, unspoken-break entries | 0/80 | **75/80** | 20 |
+| objective                                                     | incumbent                                              | ships                     | n           |
+| ------------------------------------------------------------- | ------------------------------------------------------ | ------------------------- | ----------- |
+| frozen 25                                                     | 16.70                                                  | 16.70                     | 10          |
+| recorded holdout, 15 entries — the judge, run once at the end | 9.50                                                   | 9.40                      | 10          |
+| stage-2 dictionary gate                                       | 1 trap bitten (`Keychain`), 1 want missed (`tuistory`) | identical                 | 3 runs each |
+| nine-rule grid                                                | see table above                                        | nothing beyond 2.1 points | 4           |
+| layout arm, no-break entries                                  | 220/220                                                | 220/220                   | 20          |
+| layout arm, unspoken-break entries                            | 0/80                                                   | **75/80**                 | 20          |
 
 A dead heat on every guard and a fourteen-fold gain on the thing the round is for.
 

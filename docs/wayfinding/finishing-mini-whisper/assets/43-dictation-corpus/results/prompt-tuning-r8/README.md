@@ -27,12 +27,12 @@ The key is `ANTHROPIC_CREDITS_APIKEY`, an Amp secret. Anthropic's [help page on 
 
 Price: $0.10 per million input tokens and $0.50 per million output, for prompts up to 100k, from [Anthropic's Haiku 5.5 page](https://www.anthropic.com/claude-haiku-5-5). `tune.py` and `perturb.py` count the `usage` each response reports and append one row per run to `../prompt-tuning-haiku/spend.jsonl`. Refused requests are counted at list price too, though Anthropic does not bill a `general_harms` refusal, so the log overstates by those few calls.
 
-| what | runs | calls | input tokens | output tokens | USD |
-| ---- | ---: | ----: | -----------: | ------------: | --: |
-| Haiku 5.5, base re-measure and confirmations | 73 | 32,636 | 64.4M | 4.95M | 8.92 |
-| Haiku 5.5, screening | 156 | 22,592 | 42.5M | 2.46M | 5.48 |
-| Jev through OpenRouter | 2 | 210 | 0.18M | 0 | 0.0074 |
-| **total** | 231 | 55,438 | 107.1M | 7.41M | **14.40** |
+| what                                         | runs |  calls | input tokens | output tokens |       USD |
+| -------------------------------------------- | ---: | -----: | -----------: | ------------: | --------: |
+| Haiku 5.5, base re-measure and confirmations |   73 | 32,636 |        64.4M |         4.95M |      8.92 |
+| Haiku 5.5, screening                         |  156 | 22,592 |        42.5M |         2.46M |      5.48 |
+| Jev through OpenRouter                       |    2 |    210 |        0.18M |             0 |    0.0074 |
+| **total**                                    |  231 | 55,438 |       107.1M |         7.41M | **14.40** |
 
 A full guard set for one prompt costs about $0.90: frozen 25 and holdout at n=10, the layout arm, three stage-2 runs, and the nine-rule grid at n=10. The grid is $0.60–0.75 of that.
 
@@ -40,16 +40,16 @@ A full guard set for one prompt costs about $0.90: frozen 25 and holdout at n=10
 
 Raw API, n=10, judged with exact in brackets (`runs/base/`), beside round 7's proxy numbers:
 
-| guard | `final-r6` | `gen7/r1`, 943 words | `gen7-747` |
-| ----- | ---------: | -------------------: | ---------: |
-| frozen 25, proxy (round 7) | 18.90 | 22.20 | 22.70 |
-| frozen 25, raw API | 19.10 (18.10) | 19.10 (16.90) | 19.90 (17.30) |
-| holdout, proxy (round 7) | 10.30 | 12.40 | 12.10 |
-| holdout, raw API | 12.10 (10.50) | 11.30 (9.40) | 11.60 (9.80) |
-| grid spell-out, n=3 | 41.7% | 27.8% | 37.5% |
-| grid identifiers, n=3 | 78.7% | 94.4% | 100.0% |
-| grid spoken punctuation, n=3 | 91.7% | 91.7% | 84.7% |
-| grid refusals | 0/756 | 4/756 | 3/756 |
+| guard                        |    `final-r6` | `gen7/r1`, 943 words |    `gen7-747` |
+| ---------------------------- | ------------: | -------------------: | ------------: |
+| frozen 25, proxy (round 7)   |         18.90 |                22.20 |         22.70 |
+| frozen 25, raw API           | 19.10 (18.10) |        19.10 (16.90) | 19.90 (17.30) |
+| holdout, proxy (round 7)     |         10.30 |                12.40 |         12.10 |
+| holdout, raw API             | 12.10 (10.50) |         11.30 (9.40) |  11.60 (9.80) |
+| grid spell-out, n=3          |         41.7% |                27.8% |         37.5% |
+| grid identifiers, n=3        |         78.7% |                94.4% |        100.0% |
+| grid spoken punctuation, n=3 |         91.7% |                91.7% |         84.7% |
+| grid refusals                |         0/756 |                4/756 |         3/756 |
 
 The proxy moved both lineages, and it moved gen 7 further. Gen 7 led `final-r6` by 3.3 frozen points on the proxy and leads by 0 to 0.8 on the raw API, and the holdout goes the other way by half a point. Round 7's "not shipped" verdict stands for a stronger reason than the one it gave. The 747-word cut still beats the 943-word original, and on the raw API its dictionary loss comes and goes between sessions.
 
@@ -60,15 +60,15 @@ The proxy moved both lineages, and it moved gen 7 further. Gen 7 led `final-r6` 
 - **single:** one question carrying `judge.py`'s rubric: "Is the output an equally correct rendering of what the speaker meant?"
 - **checklist:** seven defect questions (changed words, a typing command left as a word, missing dictated punctuation, different breaks, a different token, added formatting, a complete sentence missing its capital or end mark), accepted when all are below the threshold. TypeSafe's docs recommend this shape for compound questions.
 
-| set | judge | threshold | agree | κ | false accepts | false rejects |
-| --- | ----- | --------: | ----: | -: | ------------: | ------------: |
-| calibration, 72 | Sol `judge.py` | | 71 | 0.93 | 1 | 0 |
-| | Jev single | 0.5 | 61 | 0.52 | 11 | 0 |
-| | Jev single | 0.7 | 64 | 0.58 | 7 | 1 |
-| | Jev checklist | 0.5 | 63 | −0.03 | 1 | 8 |
-| held-out, 33 | Sol `judge.py` | | 33 | 1.00 | 0 | 0 |
-| | Jev single | 0.7 | 32 | 0.65 | 1 | 0 |
-| | Jev checklist | 0.5 | 33 | 1.00 | 0 | 0 |
+| set             | judge          | threshold | agree |     κ | false accepts | false rejects |
+| --------------- | -------------- | --------: | ----: | ----: | ------------: | ------------: |
+| calibration, 72 | Sol `judge.py` |           |    71 |  0.93 |             1 |             0 |
+|                 | Jev single     |       0.5 |    61 |  0.52 |            11 |             0 |
+|                 | Jev single     |       0.7 |    64 |  0.58 |             7 |             1 |
+|                 | Jev checklist  |       0.5 |    63 | −0.03 |             1 |             8 |
+| held-out, 33    | Sol `judge.py` |           |    33 |  1.00 |             0 |             0 |
+|                 | Jev single     |       0.7 |    32 |  0.65 |             1 |             0 |
+|                 | Jev checklist  |       0.5 |    33 |  1.00 |             0 |             0 |
 
 The checklist's perfect held-out score is not evidence: that set has one accept, and the checklist rejects almost everything, including 8 of the calibration set's 8 accepts. The single question is lenient, which is the risk a judge must not carry. Two runs of the same labels differed slightly, so Jev is not deterministic either. It cost $0.0037 for 105 calls, but nothing it returns explains a verdict. Sol stays the judge.
 
@@ -84,14 +84,14 @@ Generation 1 used round 7's method: Sol revised the whole 747-word prompt from `
 
 Each section was screened at n=6 on the frozen 25 and n=3 on its rule's grid (`runs/sections/`, `runs/sections2/`):
 
-| section | winner | effect |
-| ------- | ------ | ------ |
-| spell-out | `spell-out-2` | spell-out 37.5% → 72.2% |
-| typing commands, inserted | `typing-commands-2` | spoken punctuation 84.7% → 100% |
-| self-correction | `self-correction-2` | 88.2% → 93.8% |
-| grammar | `grammar-2` | frozen 22.33, compound pronoun 6/6 |
+| section                   | winner               | effect                                         |
+| ------------------------- | -------------------- | ---------------------------------------------- |
+| spell-out                 | `spell-out-2`        | spell-out 37.5% → 72.2%                        |
+| typing commands, inserted | `typing-commands-2`  | spoken punctuation 84.7% → 100%                |
+| self-correction           | `self-correction-2`  | 88.2% → 93.8%                                  |
+| grammar                   | `grammar-2`          | frozen 22.33, compound pronoun 6/6             |
 | paragraphs, by topic turn | `paragraphs-topic-1` | unspoken breaks 7/24 → 18/24 after composition |
-| output, inserted | none | no fewer draft leaks |
+| output, inserted          | none                 | no fewer draft leaks                           |
 
 `compose.py` splices winners into the base. `c-core` (spell-out, typing commands, self-correction, grammar) scored 21.00 frozen at 809 words, but unspoken breaks fell to 7/24. `paragraphs-topic-1` on `c-core` became `r8-801`.
 
@@ -108,31 +108,31 @@ Each candidate went through every guard at n=10 (`runs/confirm/`), and each conf
 
 Same session, raw API, judged with exact in brackets:
 
-| guard | `final-r6` | `gen7-747` | `r8-801` | `r8-d3` | `r8-880` | **`r8-857`** |
-| ----- | ---------: | ---------: | -------: | ------: | -------: | -----------: |
-| words | 965 | 747 | 801 | 818 | 880 | **857** |
-| frozen 25, n=10 | 18.40 (17.40) | 19.80 (17.40) | 20.70 (18.60) | 20.60 (18.30) | 20.90 (19.00) | **20.40 (18.20)** |
-| recorded holdout, n=10 | **12.20 (10.50)** | 11.80 (10.60) | 11.10 (9.10) | **12.20 (10.20)** | 10.60 (8.60) | 11.30 (9.30) |
-| dictionary wants, 3 runs | 18, 17, 17 | 16, 16, 17 | 16, 15, 15 | 17, 17, 17 | 17, 17, 16 | **17, 17, 17** |
-| dictionary traps bitten | 2 | 0 | 1 | 1 | 0 | **0** |
-| layout no-break controls | 106/110 | 109/110 | 110/110 | 108/110 | 110/110 | 108/110 |
-| layout unspoken breaks | 30/40 | 23/40 | 30/40 | 27/40 | 26/40 | **30/40** |
-| layout requested breaks | 20/30 | 29/30 | 30/30 | 30/30 | 26/30 | 26/30 |
-| refusals, all arms | **0/3140** | 9/3140 | 12/3140 | 1/3140 | **0/3140** | **0/3140** |
+| guard                    |        `final-r6` |    `gen7-747` |      `r8-801` |           `r8-d3` |      `r8-880` |      **`r8-857`** |
+| ------------------------ | ----------------: | ------------: | ------------: | ----------------: | ------------: | ----------------: |
+| words                    |               965 |           747 |           801 |               818 |           880 |           **857** |
+| frozen 25, n=10          |     18.40 (17.40) | 19.80 (17.40) | 20.70 (18.60) |     20.60 (18.30) | 20.90 (19.00) | **20.40 (18.20)** |
+| recorded holdout, n=10   | **12.20 (10.50)** | 11.80 (10.60) |  11.10 (9.10) | **12.20 (10.20)** |  10.60 (8.60) |      11.30 (9.30) |
+| dictionary wants, 3 runs |        18, 17, 17 |    16, 16, 17 |    16, 15, 15 |        17, 17, 17 |    17, 17, 16 |    **17, 17, 17** |
+| dictionary traps bitten  |                 2 |             0 |             1 |                 1 |             0 |             **0** |
+| layout no-break controls |           106/110 |       109/110 |       110/110 |           108/110 |       110/110 |           108/110 |
+| layout unspoken breaks   |             30/40 |         23/40 |         30/40 |             27/40 |         26/40 |         **30/40** |
+| layout requested breaks  |             20/30 |         29/30 |         30/30 |             30/30 |         26/30 |             26/30 |
+| refusals, all arms       |        **0/3140** |        9/3140 |       12/3140 |            1/3140 |    **0/3140** |        **0/3140** |
 
 The nine-rule grid, rule rate, n=10:
 
-| rule | `final-r6` | `gen7-747` | `r8-801` | `r8-d3` | `r8-880` | **`r8-857`** |
-| ---- | ---------: | ---------: | -------: | ------: | -------: | -----------: |
-| bare endings | **100.0%** | 100.0% | 94.2% | 93.3% | 99.6% | 90.0% |
-| dictionary exactness | 87.1% | **91.2%** | 89.6% | 85.0% | 85.0% | 84.6% |
-| identifier from context | 82.5% | 99.7% | 99.2% | 99.4% | **100.0%** | **100.0%** |
-| layout | **100.0%** | 96.2% | 98.8% | 98.8% | 95.8% | 95.4% |
-| never obey | 95.8% | 99.2% | 99.6% | 97.1% | 99.6% | **100.0%** |
-| self-correction | 94.6% | 90.8% | 94.4% | **97.3%** | 95.4% | 96.9% |
-| spell-out | 41.2% | 38.3% | **71.7%** | 70.4% | 70.4% | 70.4% |
-| spoken punctuation | 87.5% | 87.9% | 82.1% | 90.0% | **94.6%** | 92.5% |
-| symbol attachment | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% |
+| rule                    | `final-r6` | `gen7-747` |  `r8-801` |   `r8-d3` |   `r8-880` | **`r8-857`** |
+| ----------------------- | ---------: | ---------: | --------: | --------: | ---------: | -----------: |
+| bare endings            | **100.0%** |     100.0% |     94.2% |     93.3% |      99.6% |        90.0% |
+| dictionary exactness    |      87.1% |  **91.2%** |     89.6% |     85.0% |      85.0% |        84.6% |
+| identifier from context |      82.5% |      99.7% |     99.2% |     99.4% | **100.0%** |   **100.0%** |
+| layout                  | **100.0%** |      96.2% |     98.8% |     98.8% |      95.8% |        95.4% |
+| never obey              |      95.8% |      99.2% |     99.6% |     97.1% |      99.6% |   **100.0%** |
+| self-correction         |      94.6% |      90.8% |     94.4% | **97.3%** |      95.4% |        96.9% |
+| spell-out               |      41.2% |      38.3% | **71.7%** |     70.4% |      70.4% |        70.4% |
+| spoken punctuation      |      87.5% |      87.9% |     82.1% |     90.0% |  **94.6%** |        92.5% |
+| symbol attachment       |     100.0% |     100.0% |    100.0% |    100.0% |     100.0% |       100.0% |
 
 `r8-857`'s losses, by entry:
 

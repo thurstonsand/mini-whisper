@@ -12,28 +12,28 @@ The licensing result needs precision: **the license prohibits disabling usage re
 
 All local results use the existing built-in-microphone recordings, one speaker. Stage 1 has only 205 words; one error changes WER by 0.49 percentage points. These are point measurements, not a statistically established ordering of close engines.
 
-| Engine | Stage 1 WER | Warm median | Evidence |
-| --- | ---: | ---: | --- |
-| ElevenLabs Scribe v2, hosted | 0.98% | 638 ms | [existing run](../43-dictation-corpus/results/elevenlabs-scribe-v2/) |
-| FluidAudio + Parakeet v2, shipping | 1.95%, 4 errors | 55 ms | [existing run](../43-dictation-corpus/results/built-in/) |
-| FluidAudio + Parakeet v3 | 2.93%, 6 errors | 55.4 ms | [new run](../43-dictation-corpus/results/fluid-parakeet-v3/) |
-| Cohere Transcribe, mlx-audio | 3.41% | 97 ms | [existing run](../43-dictation-corpus/results/cohere-transcribe/) |
-| Groq whisper-large-v3-turbo, hosted | 3.41% | 523 ms | [existing run](../43-dictation-corpus/results/groq-whisper-large-v3-turbo/) |
-| whisper large-v3-turbo, local | 3.90% | 487 ms | [existing run](../43-dictation-corpus/results/whisper-large-v3-turbo/) |
-| whisper medium.en, local | 3.90% | 422 ms | [existing run](../43-dictation-corpus/results/whisper-medium-en/) |
-| Gemini 3.6 Flash, hosted engine | 4.39% | 2339 ms | [existing run](../43-dictation-corpus/results/gemini-transcribe/) |
-| Voz, unmodified samples | 5.85%, 12 errors | 52.5 ms | [new run](../43-dictation-corpus/results/voz/) |
+| Engine                              |      Stage 1 WER | Warm median | Evidence                                                                    |
+| ----------------------------------- | ---------------: | ----------: | --------------------------------------------------------------------------- |
+| ElevenLabs Scribe v2, hosted        |            0.98% |      638 ms | [existing run](../43-dictation-corpus/results/elevenlabs-scribe-v2/)        |
+| FluidAudio + Parakeet v2, shipping  |  1.95%, 4 errors |       55 ms | [existing run](../43-dictation-corpus/results/built-in/)                    |
+| FluidAudio + Parakeet v3            |  2.93%, 6 errors |     55.4 ms | [new run](../43-dictation-corpus/results/fluid-parakeet-v3/)                |
+| Cohere Transcribe, mlx-audio        |            3.41% |       97 ms | [existing run](../43-dictation-corpus/results/cohere-transcribe/)           |
+| Groq whisper-large-v3-turbo, hosted |            3.41% |      523 ms | [existing run](../43-dictation-corpus/results/groq-whisper-large-v3-turbo/) |
+| whisper large-v3-turbo, local       |            3.90% |      487 ms | [existing run](../43-dictation-corpus/results/whisper-large-v3-turbo/)      |
+| whisper medium.en, local            |            3.90% |      422 ms | [existing run](../43-dictation-corpus/results/whisper-medium-en/)           |
+| Gemini 3.6 Flash, hosted engine     |            4.39% |     2339 ms | [existing run](../43-dictation-corpus/results/gemini-transcribe/)           |
+| Voz, unmodified samples             | 5.85%, 12 errors |     52.5 ms | [new run](../43-dictation-corpus/results/voz/)                              |
 
 Hosted timing includes network round trips. The old local runs have their own timing caveats: Cohere includes WAV decoding; whisper reports internal transcription time excluding process/load overhead. Voz and the new FluidAudio arm both time samples-in-hand through final text, excluding WAV I/O, load, and one warmup.
 
-| Stage | Shipping v2 | FluidAudio v3 | Voz |
-| --- | --- | --- | --- |
-| Stage 1 long-form, 6 / 567 words | 8.11%, 119.1 ms | 13.05%, 131.3 ms | 8.64%, 217.1 ms |
-| Stage 2 bare exact `wants` | 5/18, 55.5 ms | 3/18, 56.3 ms | 2/18, 50.7 ms |
-| Stage 2 exact traps bitten | 0/8 | 0/8 | 0/8 |
-| Stage 2 holdout bare exact `wants` | 5/10, 56.9 ms | 2/10 | 3/10, 53.2 ms |
-| Stage 2 holdout exact traps bitten | 0/6 | 0/6 | 0/6 |
-| Stage 3 raw | existing input | 27 transcripts, 57.8 ms median | 27 transcripts, 57.2 ms median |
+| Stage                              | Shipping v2     | FluidAudio v3                  | Voz                            |
+| ---------------------------------- | --------------- | ------------------------------ | ------------------------------ |
+| Stage 1 long-form, 6 / 567 words   | 8.11%, 119.1 ms | 13.05%, 131.3 ms               | 8.64%, 217.1 ms                |
+| Stage 2 bare exact `wants`         | 5/18, 55.5 ms   | 3/18, 56.3 ms                  | 2/18, 50.7 ms                  |
+| Stage 2 exact traps bitten         | 0/8             | 0/8                            | 0/8                            |
+| Stage 2 holdout bare exact `wants` | 5/10, 56.9 ms   | 2/10                           | 3/10, 53.2 ms                  |
+| Stage 2 holdout exact traps bitten | 0/6             | 0/6                            | 0/6                            |
+| Stage 3 raw                        | existing input  | 27 transcripts, 57.8 ms median | 27 transcripts, 57.2 ms median |
 
 Incumbent long-form already exists in [prompt-tuning-r3](../43-dictation-corpus/results/prompt-tuning-r3/stage1-longform-score.json), so no incumbent rebuild or rerun was necessary. Short-form/stage-2 incumbent is `results/built-in`; holdout is `results/holdout`. Long-form recordings are in `recordings/stage1-longform`, without a `-built-in` suffix. No substitute audio was used.
 
@@ -51,16 +51,16 @@ Stage 3 is raw input, not a cleanup score. Voz retains the spelled letters in `p
 
 ## Load, specialization and memory
 
-| Measurement | Voz | FluidAudio v3 |
-| --- | ---: | ---: |
-| First measured load, downloaded files already local | 16,169.8 ms, fresh path | 14,743.7 ms, existing path |
-| Same-path reload, separate process | 110.7 ms | 133.1 ms |
-| Approximate one-time specialization overhead | 16,059.1 ms | not separately isolated |
-| First-load process peak RSS | 506.3 MiB | 540.7 MiB |
-| Cached replay load | 164.1 ms | first process above |
-| One excluded first-recording warmup | 63.0 ms | 69.3 ms |
-| Replay process peak RSS | 75.5 MiB | 540.7 MiB, includes first load |
-| Cached load-only process peak RSS | 38.4 MiB | 38.3 MiB |
+| Measurement                                         |                     Voz |                  FluidAudio v3 |
+| --------------------------------------------------- | ----------------------: | -----------------------------: |
+| First measured load, downloaded files already local | 16,169.8 ms, fresh path |     14,743.7 ms, existing path |
+| Same-path reload, separate process                  |                110.7 ms |                       133.1 ms |
+| Approximate one-time specialization overhead        |             16,059.1 ms |        not separately isolated |
+| First-load process peak RSS                         |               506.3 MiB |                      540.7 MiB |
+| Cached replay load                                  |                164.1 ms |            first process above |
+| One excluded first-recording warmup                 |                 63.0 ms |                        69.3 ms |
+| Replay process peak RSS                             |                75.5 MiB | 540.7 MiB, includes first load |
+| Cached load-only process peak RSS                   |                38.4 MiB |                       38.3 MiB |
 
 Voz's first-ever original-path load took 17,363.7 ms. That attempt then failed opening a misspelled warmup filename before any inference; [cold-run.log](../43-dictation-corpus/results/voz/cold-run.log) preserves it. The corrected main replay used the now-specialized path. To obtain a complete cold-load/RSS measurement we copied **weights only** to a fresh `/tmp/voz-cold-53` directory and ran load-only twice, recording [fresh-path-load.log](../43-dictation-corpus/results/voz/fresh-path-load.log) and [fresh-path-reload.log](../43-dictation-corpus/results/voz/fresh-path-reload.log). A later original-path warm-load-only process took 197.7 ms / 38.2 MiB. The 111–198 ms spread warns against treating one load value as a guarantee.
 
@@ -118,16 +118,16 @@ Primary terms: [Desert Ant Labs Source-Available License 1.0](https://license.de
 
 Section 6 prohibits tampering with telemetry or interfering with reporting; section 7 describes the generated MAD identifier and says inputs, outputs and user content are not sent. The linked generic SDK code implements more detail:
 
-| Question | Pinned shared SDK implementation |
-| --- | --- |
-| Host / request | HTTPS POST `https://platform.desertant.ai/api/v1/ingest`, JSON body, fire-and-forget; errors swallowed, no persisted outbox/retry |
-| Body | required `platform`, `sdk: {name, version}`, `sentAt`, `events`; optional `key`, `app: {id}` |
-| Event | `name: "load"`, `deviceId`; optional positive `callCount`, `timestamp`, string-valued `context` |
-| App identity | bundle identifier, falling back to process name; optional publishable key is in the JSON body |
-| Device identity | generated random UUID v4 persisted as `ai.desertant.usage.deviceId` in the host's `UserDefaults.standard`; re-emit/count state is namespaced by app/key and device ID |
+| Question        | Pinned shared SDK implementation                                                                                                                                                                                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Host / request  | HTTPS POST `https://platform.desertant.ai/api/v1/ingest`, JSON body, fire-and-forget; errors swallowed, no persisted outbox/retry                                                                                                                         |
+| Body            | required `platform`, `sdk: {name, version}`, `sentAt`, `events`; optional `key`, `app: {id}`                                                                                                                                                              |
+| Event           | `name: "load"`, `deviceId`; optional positive `callCount`, `timestamp`, string-valued `context`                                                                                                                                                           |
+| App identity    | bundle identifier, falling back to process name; optional publishable key is in the JSON body                                                                                                                                                             |
+| Device identity | generated random UUID v4 persisted as `ai.desertant.usage.deviceId` in the host's `UserDefaults.standard`; re-emit/count state is namespaced by app/key and device ID                                                                                     |
 | Nominal cadence | native 24-hour active window, server delta events coalesced hourly; generic inference calls start/recordCall, then flush after 3-second idle or on lifecycle/deinit; macOS is encoded as `server`, despite the license treating macOS as its own platform |
-| User content | no audio/transcript field in the wire schema |
-| Debugging | `DAL_HTTP_DEBUG=1` prints URL/body/response; an endpoint override and CI disable switch exist, but disabling reporting is not a permitted shipped-product workaround |
+| User content    | no audio/transcript field in the wire schema                                                                                                                                                                                                              |
+| Debugging       | `DAL_HTTP_DEBUG=1` prints URL/body/response; an endpoint override and CI disable switch exist, but disabling reporting is not a permitted shipped-product workaround                                                                                      |
 
 **Voz does not instantiate that machinery.** Its initializer resolves files and constructs `Assets`/`Pipeline`; `transcribe(samples:)` calls the pipeline directly. No `UsageClient`, usage tracker, `start`, `recordCall`, or flush call exists in `Sources/Voz`. The model catalog exposes SDK identity but resolving files does not start telemetry. Merely linking the shared module does not instantiate its clients.
 

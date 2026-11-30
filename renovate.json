@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "extends": ["config:recommended",
+    "customManagers:biomeVersions", "helpers:pinGitHubActionDigests"],
   "dependencyDashboard": true,
   "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
@@ -78,9 +79,15 @@
       "description": "Review FluidAudio dependency changes and rerun the MVP regression corpus before merging."
     },
     {
-      "description": "mise keeps the dependency graph behind each npm tool in mise.lock under .mise/locks, and Renovate's mise manager regenerates it with each bump. Left on, the npm manager would also bump those package.json files alone, out of step with their aube-lock.yaml and mise.lock's digest",
-      "matchFileNames": [".mise/locks/**"],
-      "enabled": false
+      "description": "mise installs Biome from GitHub through aqua, whose registry reads its @biomejs/biome@X.Y.Z tags with a version_filter Renovate cannot see (Renovate's mise manager docs), so the version is extracted here.",
+      "matchDatasources": ["github-tags"],
+      "matchPackageNames": ["biomejs/biome"],
+      "extractVersion": "^@biomejs/biome@(?<version>.+)$"
+    },
+    {
+      "description": "biome.json's $schema names the exact Biome release, kept current by customManagers:biomeVersions, so the mise pin and the schema move in one PR. Last, so it overrides the mise tools group.",
+      "matchPackageNames": ["@biomejs/biome", "biomejs/biome"],
+      "groupName": "Biome"
     }
   ]
 }

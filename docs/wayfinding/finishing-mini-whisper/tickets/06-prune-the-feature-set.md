@@ -25,7 +25,7 @@ Decided against the [survey](../assets/01-dictation-app-feature-survey.md) candi
 - Sound effects from macOS built-ins
 - Launch at login
 - Signed/notarized brew-tap install — distribution is inside the MVP; it isn't a daily driver at work until it installs there
-- Mic: system default only; settings live in a human-editable JSON file from day one (a settings *UI* comes much later)
+- Mic: system default only; settings live in a human-editable JSON file from day one (a settings _UI_ comes much later)
 
 **Post-MVP stakes, in priority order:**
 

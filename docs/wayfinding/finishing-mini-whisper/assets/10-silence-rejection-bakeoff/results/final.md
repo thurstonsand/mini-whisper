@@ -4,15 +4,15 @@ Only aggregates and conclusions are published. Private WAVs, transcripts, frame 
 
 Selected on calibration: Silero threshold `0.35`, minimum speech `250 ms`.
 
-| Split | Fixtures | False accepts | False rejects | Final nonempty no-speech transcripts | Skipped decodes | Empty speech transcripts |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| calibration | 14 | 0 | 0 | 0 | 6 | 1 |
-| holdout | 20 | 0 | 0 | 0 | 8 | 1 |
+| Split       | Fixtures | False accepts | False rejects | Final nonempty no-speech transcripts | Skipped decodes | Empty speech transcripts |
+| ----------- | -------: | ------------: | ------------: | -----------------------------------: | --------------: | -----------------------: |
+| calibration |       14 |             0 |             0 |                                    0 |               6 |                        1 |
+| holdout     |       20 |             0 |             0 |                                    0 |               8 |                        1 |
 
 | RMS baseline | Threshold | Calibration FA / FR | Holdout FA / FR |
-| --- | ---: | ---: | ---: |
-| whole | 0.001 | 3 / 1 | 5 / 0 |
-| framed | 0.001 | 6 / 0 | 6 / 0 |
+| ------------ | --------: | ------------------: | --------------: |
+| whole        |     0.001 |               3 / 1 |           5 / 0 |
+| framed       |     0.001 |               6 / 0 |           6 / 0 |
 
 - Median VAD runtime: `10.1 ms`.
 - Median decoder runtime: `59.7 ms`.

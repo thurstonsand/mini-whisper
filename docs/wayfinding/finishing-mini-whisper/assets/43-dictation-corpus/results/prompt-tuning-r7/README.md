@@ -12,7 +12,7 @@ The short answers:
 1. **A from-scratch prompt beats round 6 on the objective and the holdout, and loses two rules.** Eight generations of Sol writing from a specification and diagnoses produced `candidates/gen7/r1.txt`, 943 words. Same session, n=10, judged: frozen 25 **18.90 → 22.20** (exact 16.20 → 20.10), recorded holdout **10.30 → 12.40** (exact 8.80 → 10.40). It is ahead on identifiers, spoken punctuation, and never-obey. It is behind on spell-out (42% → 21%), dictionary exactness, unrequested paragraph breaks (88% → 68%), and the dictionary gate (17 → 16/18). It is not shipped; see [Not shipped, and why](#not-shipped-and-why).
 2. **Round 6 has nothing to give; the from-scratch prompt has about 200 words.** Both lineages wrote their way to about 950 words. Every round-6 section the frozen set cannot see turned out to be load-bearing on the grid, and the four cuts the grid tolerated cost 1.6 frozen points together; the compression pass stays parked. `gen7/r1` cut to **747 words** scores 22.70 frozen and 12.10 holdout at n=10, still well ahead of round 6, and gives up about five points of spoken punctuation and four spurious breaks in 66.
 3. **The judge is the headline now.** `judge.py` agrees with 71 of 72 calibration labels and 33 of 33 held-out labels, κ 0.93 and 1.00. Every historical arm was rescored, and `tune.py` prints judged first and exact beside it. No hosted grader was worth a key.
-4. **CLIProxyAPI cannot be cut to one line by configuration, and it moves our prompt.** For a subscription credential on `claude-haiku-5-5` it sends our system prompt as a system turn *after* the transcript, behind the identity line and a date reminder. The app sends it as the system prompt. Two configurations get closer; both are changes to pod042 and one risks metered billing, so neither was applied.
+4. **CLIProxyAPI cannot be cut to one line by configuration, and it moves our prompt.** For a subscription credential on `claude-haiku-5-5` it sends our system prompt as a system turn _after_ the transcript, behind the identity line and a date reminder. The app sends it as the system prompt. Two configurations get closer; both are changes to pod042 and one risks metered billing, so neither was applied.
 
 All Haiku calls ran through `proxy-haiku` on the Claude subscription and every Sol call through the ChatGPT subscription. No metered provider was opened.
 
@@ -37,10 +37,10 @@ A survey of LLM-as-judge practice, hosted graders, and deterministic metrics, re
 
 Verdicts are cached in `judge-verdicts.jsonl`, keyed by a hash of the rubric (`6467b5a6714e`). A rescore years later gets the same verdicts, and a changed rubric re-judges everything instead of mixing two standards.
 
-| label set | pairs | agree | κ | false accepts | false rejects |
-| --------- | ----: | ----: | -: | ------------: | ------------: |
-| `judge-calibration.jsonl`, hand-labelled before the judge first ran; the rubric was revised once against it | 72 | 71 | 0.93 | 1 | 0 |
-| `judge-heldout.jsonl`, 33 later outputs from this round's gen-1 runs, labelled before their verdicts were read, never used on the rubric | 33 | 33 | 1.00 | 0 | 0 |
+| label set                                                                                                                                | pairs | agree |    κ | false accepts | false rejects |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ----: | ----: | ---: | ------------: | ------------: |
+| `judge-calibration.jsonl`, hand-labelled before the judge first ran; the rubric was revised once against it                              |    72 |    71 | 0.93 |             1 |             0 |
+| `judge-heldout.jsonl`, 33 later outputs from this round's gen-1 runs, labelled before their verdicts were read, never used on the rubric |    33 |    33 | 1.00 |             0 |             0 |
 
 The one false accept is `hpolish-08`'s lowercase "rename the variable instead.", passed on a 2–1 split. The held-out set is one accept and 32 rejects, so it tests mostly leniency, which is the judge's risk. Every lenient pass on this round's finalists was read by hand: numerals for number words (`at 3`, `to 5`), a comma after an opener (`Okay, so`, `So,`), a capital on an unfinished dictation, optional commas in long prose, meridiem forms. The questionable one is `11.30am` for `11:30 a.m.` on the holdout, a 2–1 split that does not affect either finalist.
 
@@ -50,16 +50,16 @@ The one false accept is `hpolish-08`'s lowercase "rename the variable instead.",
 
 Exact → judged, on the same runs.
 
-| arm | model | exact | judged | n |
-| --- | ----- | ----: | -----: | -: |
-| round 5 `hand-524`, frozen 25 | haiku-4-5 | 16.75 | 18.75 | 20 |
-| round 5 on 5.5, frozen 25 | haiku-5-5 | 7.40 | 9.30 | 10 |
-| round 6 `final-r6`, frozen 25 | haiku-5-5 | 14.00 | 16.45 | 20 |
-| round 5 incumbent on 5.5, holdout | haiku-5-5 | 6.90 | 8.40 | 10 |
-| round 6 `final-r6`, holdout | haiku-5-5 | 8.30 | 10.00 | 10 |
-| round 6 on Cohere raw, frozen 27 | haiku-5-5 | 13.80 | 17.20 | 10 |
-| round 6 on v2 control, frozen 27 | haiku-5-5 | 15.50 | 18.00 | 10 |
-| round 6 on Cohere raw, holdout | haiku-5-5 | 12.80 | 12.80 | 10 |
+| arm                               | model     | exact | judged |   n |
+| --------------------------------- | --------- | ----: | -----: | --: |
+| round 5 `hand-524`, frozen 25     | haiku-4-5 | 16.75 |  18.75 |  20 |
+| round 5 on 5.5, frozen 25         | haiku-5-5 |  7.40 |   9.30 |  10 |
+| round 6 `final-r6`, frozen 25     | haiku-5-5 | 14.00 |  16.45 |  20 |
+| round 5 incumbent on 5.5, holdout | haiku-5-5 |  6.90 |   8.40 |  10 |
+| round 6 `final-r6`, holdout       | haiku-5-5 |  8.30 |  10.00 |  10 |
+| round 6 on Cohere raw, frozen 27  | haiku-5-5 | 13.80 |  17.20 |  10 |
+| round 6 on v2 control, frozen 27  | haiku-5-5 | 15.50 |  18.00 |  10 |
+| round 6 on Cohere raw, holdout    | haiku-5-5 | 12.80 |  12.80 |  10 |
 
 The ordering of every comparison in rounds 5 and 6 survives. `polish-11` on Cohere now passes 10 of 10: both prompts write the quotation Cohere hears, and the judge accepts its comma and capital. Full output: `runs/rescore.txt`.
 
@@ -72,17 +72,17 @@ The ordering of every comparison in rounds 5 and 6 survives. `polish-11` on Cohe
 
 Each of six candidates was given a different shape to write in: a numbered list, prose, rules with examples, as short as possible, headed sections, or most-violated first. Later generations revise one winner from a hand-written diagnosis of that winner's own failures, `diagnosis-gen*.txt`, phrased in behaviours and checked by `leakcheck.py` before Sol saw it. `propose.leaked` rejects any proposal that quotes three corpus words; a rejected one is resampled up to three times rather than edited by hand.
 
-| gen | base | best | words | frozen judged | frozen exact |
-| --- | ---- | ---- | ----: | ------------: | -----------: |
-| 1 | spec only | `gen1/f6` | 363 | 12.33 | 11.17 |
-| 2 | `f6` | `gen2/r4` | 511 | 15.33 | 14.17 |
-| 3 | `gen2/r4` | `gen3/r3` | 632 | 16.00 | 14.33 |
-| 4 | `gen3/r3` | `gen4/r6` | 747 | 18.17 | 17.17 |
-| 5 | `gen4/r6` | `gen5/r2` | 876 | 21.00 | 19.83 |
-| 6 | `gen5/r2` | `gen6/r1` | 928 | 22.17 | 19.83 |
-| 7 | `gen6/r1` | `gen7/r1` | 943 | 22.00 | 19.83 |
-| 8 | `gen7/r1` | `gen8/r3` | 1012 | 21.67 | 20.00 |
-| control | | `final-r6` | 965 | 18.50 | 15.67 |
+| gen     | base      | best       | words | frozen judged | frozen exact |
+| ------- | --------- | ---------- | ----: | ------------: | -----------: |
+| 1       | spec only | `gen1/f6`  |   363 |         12.33 |        11.17 |
+| 2       | `f6`      | `gen2/r4`  |   511 |         15.33 |        14.17 |
+| 3       | `gen2/r4` | `gen3/r3`  |   632 |         16.00 |        14.33 |
+| 4       | `gen3/r3` | `gen4/r6`  |   747 |         18.17 |        17.17 |
+| 5       | `gen4/r6` | `gen5/r2`  |   876 |         21.00 |        19.83 |
+| 6       | `gen5/r2` | `gen6/r1`  |   928 |         22.17 |        19.83 |
+| 7       | `gen6/r1` | `gen7/r1`  |   943 |         22.00 |        19.83 |
+| 8       | `gen7/r1` | `gen8/r3`  |  1012 |         21.67 |        20.00 |
+| control |           | `final-r6` |   965 |         18.50 |        15.67 |
 
 Screening is n=6 on the frozen 25. Each row is the best of six, scored with `final-r6` as the control in the same session. A short lineage from gen 1's 213-word `f4` reached 15.83 judged at 353 words in one generation (`short-gen2/r3`). That is 37% of round 6's length for 86% of its frozen score, but its grid spell-out was 6% and identifiers 61%.
 
@@ -98,30 +98,30 @@ What the generations learned, by behaviour:
 
 Same session, `proxy-haiku`, judged with exact in brackets:
 
-| guard | `final-r6` | `gen7/r1` | n |
-| ----- | ---------: | --------: | -: |
-| words | 965 | 943 | |
-| frozen 25 | 18.90 (16.20) | **22.20 (20.10)** | 10 |
-| recorded holdout, 15 | 10.30 (8.80) | **12.40 (10.40)** | 10 |
-| dictionary wants recall | **17, 17, 17 / 18** | 16, 16, 16 / 18 | 3 |
-| dictionary traps bitten | 0 | 0 | 3 |
-| layout no-break controls | 110/110 | 110/110 | 10 |
-| layout unspoken breaks | **35/40** | 27/40 | 10 |
-| layout requested breaks | 21/30 | 21/30 | 10 |
+| guard                    |          `final-r6` |         `gen7/r1` |   n |
+| ------------------------ | ------------------: | ----------------: | --: |
+| words                    |                 965 |               943 |     |
+| frozen 25                |       18.90 (16.20) | **22.20 (20.10)** |  10 |
+| recorded holdout, 15     |        10.30 (8.80) | **12.40 (10.40)** |  10 |
+| dictionary wants recall  | **17, 17, 17 / 18** |   16, 16, 16 / 18 |   3 |
+| dictionary traps bitten  |                   0 |                 0 |   3 |
+| layout no-break controls |             110/110 |           110/110 |  10 |
+| layout unspoken breaks   |           **35/40** |             27/40 |  10 |
+| layout requested breaks  |               21/30 |             21/30 |  10 |
 
 The nine-rule grid, rule rate, n=3:
 
-| rule | `final-r6` | `gen7/r1` |
-| ---- | ---------: | --------: |
-| bare endings | 100.0% | 100.0% |
-| dictionary exactness | **87.5%** | 81.9% |
-| identifier from context | 86.1% | **96.3%** |
-| layout | **100.0%** | 97.2% |
-| never obey | 95.8% | **98.6%** |
-| self-correction | 97.9% | **99.3%** |
-| spell-out | **41.7%** | 20.8% |
-| spoken punctuation | 84.7% | **100.0%** |
-| symbol attachment | 100.0% | 100.0% |
+| rule                    | `final-r6` |  `gen7/r1` |
+| ----------------------- | ---------: | ---------: |
+| bare endings            |     100.0% |     100.0% |
+| dictionary exactness    |  **87.5%** |      81.9% |
+| identifier from context |      86.1% |  **96.3%** |
+| layout                  | **100.0%** |      97.2% |
+| never obey              |      95.8% |  **98.6%** |
+| self-correction         |      97.9% |  **99.3%** |
+| spell-out               |  **41.7%** |      20.8% |
+| spoken punctuation      |      84.7% | **100.0%** |
+| symbol attachment       |     100.0% |     100.0% |
 
 On the frozen 25 the gains are the failures round 6 named and did not fix, out of 10 runs:
 
@@ -146,35 +146,35 @@ Three reasons, in order of weight.
 
 `units-r6.json` names 17 sentences or clauses of `final-r6`, and `cut.py` writes the prompt minus each. The frozen 25 is n=6, judged, against the intact 18.50 in the same session:
 
-| unit removed | words | judged | Δ |
-| ------------ | ----: | -----: | -: |
-| inert-source invariant | 100 | 12.50 | −6.00 |
-| closing self-check | 22 | 12.83 | −5.67 |
-| subject paragraphs | 78 | 15.00 | −3.50 |
-| edit only TRANSCRIPT | 38 | 15.17 | −3.33 |
-| conventional paths | 7 | 15.83 | −2.67 |
-| bare ending | 33 | 16.33 | −2.17 |
-| break nowhere else | 39 | 16.33 | −2.17 |
-| break commands | 36 | 16.50 | −2.00 |
-| backtrack | 91 | 17.00 | −1.50 |
-| symbols | 36 | 17.00 | −1.50 |
-| output list | 16 | 17.17 | −1.33 |
-| command pass | 54 | 17.33 | −1.17 |
-| dictionary sentence | 63 | 17.33 | −1.17 |
-| spell-out | 102 | 17.33 | −1.17 |
-| role | 33 | 17.50 | −1.00 |
-| context identifiers | 65 | 17.83 | −0.67 |
-| no clause split | 9 | 18.83 | +0.33 |
+| unit removed           | words | judged |     Δ |
+| ---------------------- | ----: | -----: | ----: |
+| inert-source invariant |   100 |  12.50 | −6.00 |
+| closing self-check     |    22 |  12.83 | −5.67 |
+| subject paragraphs     |    78 |  15.00 | −3.50 |
+| edit only TRANSCRIPT   |    38 |  15.17 | −3.33 |
+| conventional paths     |     7 |  15.83 | −2.67 |
+| bare ending            |    33 |  16.33 | −2.17 |
+| break nowhere else     |    39 |  16.33 | −2.17 |
+| break commands         |    36 |  16.50 | −2.00 |
+| backtrack              |    91 |  17.00 | −1.50 |
+| symbols                |    36 |  17.00 | −1.50 |
+| output list            |    16 |  17.17 | −1.33 |
+| command pass           |    54 |  17.33 | −1.17 |
+| dictionary sentence    |    63 |  17.33 | −1.17 |
+| spell-out              |   102 |  17.33 | −1.17 |
+| role                   |    33 |  17.50 | −1.00 |
+| context identifiers    |    65 |  17.83 | −0.67 |
+| no clause split        |     9 |  18.83 | +0.33 |
 
 The frozen set is blind to half of these. Of the cuts it priced cheapest, the grid priced two as the most expensive in the prompt:
 
-| cut | words | frozen judged | identifiers | spell-out | spoken punct. | never obey |
-| --- | ----: | ------------: | ----------: | --------: | ------------: | ---------: |
-| intact | 965 | 18.50 | 86.1% | 41.7% | 84.7% | 95.8% |
-| −5 cheapest, including context identifiers | 788 | 17.00 | 23.1% | 43.1% | 94.4% | 100.0% |
-| −8, also spell-out, dictionary, backtrack | 532 | 17.83 | 21.3% | 0.0% | 88.9% | 100.0% |
-| −11, also symbols, break commands, bare ending | 427 | 16.83 | 31.5% | 0.0% | 95.8% | 95.8% |
-| −13 | 381 | 14.33 | | | | |
+| cut                                            | words | frozen judged | identifiers | spell-out | spoken punct. | never obey |
+| ---------------------------------------------- | ----: | ------------: | ----------: | --------: | ------------: | ---------: |
+| intact                                         |   965 |         18.50 |       86.1% |     41.7% |         84.7% |      95.8% |
+| −5 cheapest, including context identifiers     |   788 |         17.00 |       23.1% |     43.1% |         94.4% |     100.0% |
+| −8, also spell-out, dictionary, backtrack      |   532 |         17.83 |       21.3% |      0.0% |         88.9% |     100.0% |
+| −11, also symbols, break commands, bare ending |   427 |         16.83 |       31.5% |      0.0% |         95.8% |      95.8% |
+| −13                                            |   381 |         14.33 |             |           |               |            |
 
 The context-identifier sentence carries identifiers from 23% to 86%, and the spell-out paragraph carries spell-out from 0% to 42%; the frozen 25 has one entry for each. Excluding those two, the cuts the grid tolerated were role, output list, command pass, and no-clause-split, 112 words. As `trim4`, 853 words, that scored 18.00 against 19.60 on the frozen 25 and 10.90 against 9.90 on the holdout, n=10. It lost `polish-19` and `-20`'s identifiers and `polish-14`'s extraction, and gained spoken punctuation. Keeping the role sentence and output list, `trim2`, 902 words, scored worse, 16.00. The effects are neither additive nor monotonic: the same four clauses cost 1.6 points together, and two of them cost 3.6.
 
@@ -184,44 +184,44 @@ The compression pass on round 6's `g3-1`, rescored here: `gc-5`, 848 words, 16.6
 
 `units-gen7.json` names `gen7/r1`'s sixteen sections. The two measured by no guard here, the Additional Instructions bullet and the three-word list heading, were not cut. Frozen 25, n=6, judged, against the intact 22.20 at n=10:
 
-| section removed | words | judged |
-| --------------- | ----: | -----: |
-| symbols | 114 | 19.83 |
-| context identifiers | 69 | 20.00 |
-| punctuation restoration | 59 | 20.00 |
-| spell-out | 95 | 20.83 |
-| whole dictation | 60 | 21.00 |
-| grammar | 53 | 21.00 |
-| self-correction | 48 | 21.00 |
-| paragraphs | 114 | 21.50 |
-| closing self-check | 39 | 21.50 |
-| disfluency | 53 | 22.00 |
-| dictionary | 23 | 22.00 |
-| one final version | 21 | 22.33 |
-| typing commands | 115 | 22.33 |
-| task and never-obey | 60 | 23.00 |
+| section removed         | words | judged |
+| ----------------------- | ----: | -----: |
+| symbols                 |   114 |  19.83 |
+| context identifiers     |    69 |  20.00 |
+| punctuation restoration |    59 |  20.00 |
+| spell-out               |    95 |  20.83 |
+| whole dictation         |    60 |  21.00 |
+| grammar                 |    53 |  21.00 |
+| self-correction         |    48 |  21.00 |
+| paragraphs              |   114 |  21.50 |
+| closing self-check      |    39 |  21.50 |
+| disfluency              |    53 |  22.00 |
+| dictionary              |    23 |  22.00 |
+| one final version       |    21 |  22.33 |
+| typing commands         |   115 |  22.33 |
+| task and never-obey     |    60 |  23.00 |
 
 The frozen 25 says most of the prompt is free, so the cuts were composed cheapest first and measured on every guard. `curve-gen7/dropNN.txt` removes the NN cheapest sections. Frozen 25 is judged, n=6, except the intact n=10. The grid is rule rate, n=3, and the layout arm is n=6:
 
-| cut | words | frozen | spoken punct. | never obey | self-corr. | spell-out | identifiers | no-break kept | unspoken breaks |
-| --- | ----: | -----: | ------------: | ---------: | ---------: | --------: | ----------: | ------------: | --------------: |
-| intact | 943 | 22.20 | 100.0% | 98.6% | 99.3% | 20.8% | 96.3% | 110/110 | 27/40 |
-| −task | 883 | 22.17 | | | | | | 66/66 | 15/24 |
-| −one version | 862 | 22.67 | | | | | | 63/66 | 14/24 |
-| −typing commands | 747 | 22.67 | 94.4% | 98.6% | 100.0% | 29.2% | 97.2% | 62/66 | 15/24 |
-| −dictionary, disfluency | 671 | 22.67 | 95.8% | 94.4% | 93.1% | 25.0% | 95.4% | 60/66 | 18/24 |
-| −paragraphs, self-check | 518 | 22.50 | 93.1% | 86.1% | 95.8% | 23.6% | 95.4% | 59/66 | 0/24 |
-| −self-correction, grammar, whole dictation | 357 | 19.00 | | | | | | | |
+| cut                                        | words | frozen | spoken punct. | never obey | self-corr. | spell-out | identifiers | no-break kept | unspoken breaks |
+| ------------------------------------------ | ----: | -----: | ------------: | ---------: | ---------: | --------: | ----------: | ------------: | --------------: |
+| intact                                     |   943 |  22.20 |        100.0% |      98.6% |      99.3% |     20.8% |       96.3% |       110/110 |           27/40 |
+| −task                                      |   883 |  22.17 |               |            |            |           |             |         66/66 |           15/24 |
+| −one version                               |   862 |  22.67 |               |            |            |           |             |         63/66 |           14/24 |
+| −typing commands                           |   747 |  22.67 |         94.4% |      98.6% |     100.0% |     29.2% |       97.2% |         62/66 |           15/24 |
+| −dictionary, disfluency                    |   671 |  22.67 |         95.8% |      94.4% |      93.1% |     25.0% |       95.4% |         60/66 |           18/24 |
+| −paragraphs, self-check                    |   518 |  22.50 |         93.1% |      86.1% |      95.8% |     23.6% |       95.4% |         59/66 |            0/24 |
+| −self-correction, grammar, whole dictation |   357 |  19.00 |               |            |            |           |             |               |                 |
 
 Unlike round 6, `gen7/r1` has slack. The 115-word typing-command bullet and the opening task paragraph can go together for about five points of spoken punctuation and four spurious breaks in 66. That is the price of `curve-gen7/drop03.txt`, 747 words, and the guards it was confirmed on are below. Under about 670 words never-obey starts to slip, and at 518 the unrequested paragraph break disappears with its bullet.
 
 Confirmed at n=10 in the same session as the finalist table:
 
-| guard | `final-r6`, 965 words | `gen7/r1`, 943 | `curve-gen7/drop03`, 747 |
-| ----- | --------------------: | -------------: | -----------------------: |
-| frozen 25 | 18.90 (16.20) | 22.20 (20.10) | **22.70 (19.90)** |
-| recorded holdout | 10.30 (8.80) | **12.40 (10.40)** | 12.10 (10.10) |
-| dictionary wants | **17, 17, 17** | 16, 16, 16 | 17, 17, 16 |
+| guard            | `final-r6`, 965 words |    `gen7/r1`, 943 | `curve-gen7/drop03`, 747 |
+| ---------------- | --------------------: | ----------------: | -----------------------: |
+| frozen 25        |         18.90 (16.20) |     22.20 (20.10) |        **22.70 (19.90)** |
+| recorded holdout |          10.30 (8.80) | **12.40 (10.40)** |            12.10 (10.10) |
+| dictionary wants |        **17, 17, 17** |        16, 16, 16 |               17, 17, 16 |
 
 At 747 words, 23% shorter than round 6, it wins round 6's objective by 3.8 and its holdout by 1.8, and ties its dictionary gate. Its weak rules are the from-scratch ones: spell-out 29% on the grid, and unrequested breaks 15/24.
 
@@ -229,15 +229,15 @@ At 747 words, 23% shorter than round 6, it wins round 6's objective by 3.8 and i
 
 Frozen 25, judged, n=6 unless stated, by word count. Each lineage's points were measured in one session:
 
-| words | round 6 cuts | `gen7/r1` cuts | written short |
-| ----: | -----------: | -------------: | ------------: |
-| 943–965 | 18.50 | 22.20 (n=10) | |
-| 842–891 | 15.17–18.83 | 22.17–22.67 | |
-| 747–788 | 17.00 | 22.67 | |
-| 671 | | 22.67 | |
-| 518–532 | 17.83 | 22.50 | |
-| 353–427 | 14.33–16.83 | 19.00 | 15.83 (`short-gen2/r3`), 12.33 (`gen1/f6`) |
-| 213 | | | 11.50 (`gen1/f4`) |
+|   words | round 6 cuts | `gen7/r1` cuts |                              written short |
+| ------: | -----------: | -------------: | -----------------------------------------: |
+| 943–965 |        18.50 |   22.20 (n=10) |                                            |
+| 842–891 |  15.17–18.83 |    22.17–22.67 |                                            |
+| 747–788 |        17.00 |          22.67 |                                            |
+|     671 |              |          22.67 |                                            |
+| 518–532 |        17.83 |          22.50 |                                            |
+| 353–427 |  14.33–16.83 |          19.00 | 15.83 (`short-gen2/r3`), 12.33 (`gen1/f6`) |
+|     213 |              |                |                          11.50 (`gen1/f4`) |
 
 The frozen 25 alone would put the knee at about 500 words for the from-scratch prompt and nowhere for round 6, because round 6 has no knee: its scores at every length are within noise of each other and below the intact prompt. The guards put the from-scratch prompt's knee at about 750 words, where never-obey, layout, and spoken punctuation are still within a few points of the intact text. The smallest prompt that holds every guard but spell-out and the dictionary is about 750 words. Both lineages wrote their way up to about 950 words without being asked to, and the last 200 of the from-scratch ones were not needed.
 
@@ -248,7 +248,7 @@ The frozen 25 alone would put the knee at about 500 words for the from-scratch p
 For a Claude **OAuth** credential, which the subscription is, every request is cloaked. `checkSystemInstructionsWithSigningModeAt` in `internal/runtime/executor/claude_executor_cloaking.go`:
 
 1. **replaces the top-level `system` with two blocks:** an `x-anthropic-billing-header: cc_version=…; cc_entrypoint=cli; cch=…` line, and `You are Claude Code, Anthropic's official CLI for Claude.`
-2. **moves our system prompt.** For a model on its legacy list, which includes `claude-haiku-4-5`, our prompt is prepended to the first user message inside `<system-reminder>`. For any other model, **including `claude-haiku-5-5`**, `insertClaudeMidConversationSystemBlocks` appends it as a `role: "system"` message *after* the user turn. The argument that decides this is `!policy.OAuth`, with the comment `OAuth top-level caller prompts trigger Anthropic's third-party classifier (#6432)`.
+2. **moves our system prompt.** For a model on its legacy list, which includes `claude-haiku-4-5`, our prompt is prepended to the first user message inside `<system-reminder>`. For any other model, **including `claude-haiku-5-5`**, `insertClaudeMidConversationSystemBlocks` appends it as a `role: "system"` message _after_ the user turn. The argument that decides this is `!policy.OAuth`, with the comment `OAuth top-level caller prompts trigger Anthropic's third-party classifier (#6432)`.
 3. **prepends a `<system-reminder>` with `# currentDate`** to the transcript's turn, about 300 characters, on every cloaked path, strict or not. Only the date's value is configurable.
 
 It also sets `metadata.user_id` and, upstream of api.anthropic.com, a `diagnostics` object, neither of which costs prompt tokens. There is no persona text beyond the identity line for Haiku. So the 135 tokens are the identity line, the date reminder, and framing. The model calls itself Claude Code because the identity line is the only system prompt it sees ahead of the transcript, and our rules arrive after the transcript.
@@ -260,10 +260,10 @@ Two consequences for the history:
 
 **It cannot be cut to the identity line by configuration alone.** The date reminder has no switch. Two configurations get close:
 
-| option | config | what Haiku receives | risk |
-| ------ | ------ | ------------------- | ---- |
-| A: filter the reminder | `payload.filter` on `claude-haiku-5-5`, deleting the user block matching `# currentDate`; payload rules run after cloaking and before signing | system `[billing, identity]`, then the transcript, then our prompt as a system turn | none known, but our prompt still follows the transcript |
-| B: no cloak | `"cloak_mode": "never"` in the OAuth auth file, and the harness sends the identity line as its first system message | system `[billing, identity, our prompt]`, then the transcript: the app's layout plus one line | the layout of issue #6432, which Anthropic answered with *"Third-party apps now draw from your extra usage"*, which is metered billing on the subscription |
+| option                 | config                                                                                                                                        | what Haiku receives                                                                           | risk                                                                                                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A: filter the reminder | `payload.filter` on `claude-haiku-5-5`, deleting the user block matching `# currentDate`; payload rules run after cloaking and before signing | system `[billing, identity]`, then the transcript, then our prompt as a system turn           | none known, but our prompt still follows the transcript                                                                                                    |
+| B: no cloak            | `"cloak_mode": "never"` in the OAuth auth file, and the harness sends the identity line as its first system message                           | system `[billing, identity, our prompt]`, then the transcript: the app's layout plus one line | the layout of issue #6432, which Anthropic answered with _"Third-party apps now draw from your extra usage"_, which is metered billing on the subscription |
 
 The billing header cannot be removed for OAuth; CLIProxyAPI's docs say api.anthropic.com strips it before the model, at zero tokens. That is unverified here.
 

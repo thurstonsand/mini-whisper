@@ -54,11 +54,11 @@ Two narrower comparisons are useful.
 
 Silero's official quality report compares models on 16 kHz, 31.25 ms chunks across meeting, call, read-speech, and noisy-speech datasets. The multi-domain set is 17 hours; thresholds were selected on that set but the exact values and some private data were not published, so these are vendor-reported rather than independently reproducible results.[^silero-quality]
 
-| Detector | Multi-domain ROC-AUC | Multi-domain frame accuracy | ESC-50 no-speech file accuracy |
-| --- | ---: | ---: | ---: |
-| WebRTC VAD | 0.73 | 0.74 | 0.00 |
-| Silero v5 | 0.96 | 0.91 | 0.61 |
-| Silero v6 | 0.97 | 0.92 | 0.87 |
+| Detector   | Multi-domain ROC-AUC | Multi-domain frame accuracy | ESC-50 no-speech file accuracy |
+| ---------- | -------------------: | --------------------------: | -----------------------------: |
+| WebRTC VAD |                 0.73 |                        0.74 |                           0.00 |
+| Silero v5  |                 0.96 |                        0.91 |                           0.61 |
+| Silero v6  |                 0.97 |                        0.92 |                           0.87 |
 
 The ESC-50 rule counts a whole environmental-noise file correct only when the detector never produces 100 ms of consecutive speech. It exposes the remaining risk: even v6 is not a proof that arbitrary noise cannot pass the gate. Silero's report does not include RMS or Apple Sound Analysis. Its only runtime table measures v5 ONNX at 189 µs per 31.25 ms frame on one Threadripper CPU thread—roughly 165 times real time—but that is not the whisper.cpp GGML implementation or Apple Silicon.[^silero-runtime]
 
@@ -66,13 +66,13 @@ The ESC-50 rule counts a whole environmental-noise file correct only when the de
 
 An ICASSP 2025 study provides the most relevant directional comparison found. It used Whisper large-v3 on roughly 10-second Common Voice utterances augmented before/after with unseen non-speech audio at 9 dB SNR, both non-overlapping (NO) and overlapping (OL). VAD-retained speech segments were concatenated before Whisper. The published results were:[^hallucination-vad-study]
 
-| Mitigation | Detected hallucinations NO / OL | WER NO / OL |
-| --- | ---: | ---: |
-| None | 21.3% / 20.3% | 104.8% / 112.0% |
-| Whisper hallucination-silence threshold, 20 s | 14.6% / 14.4% | 39.8% / 53.7% |
-| WebRTC VAD | 12.5% / 15.4% | 68.3% / 75.4% |
-| Silero VAD | 0.2% / 0.2% | 8.0% / 10.8% |
-| Silero VAD plus the paper's de-looping/phrase filter | 0.0% / 0.0% | 6.5% / 9.4% |
+| Mitigation                                           | Detected hallucinations NO / OL |     WER NO / OL |
+| ---------------------------------------------------- | ------------------------------: | --------------: |
+| None                                                 |                   21.3% / 20.3% | 104.8% / 112.0% |
+| Whisper hallucination-silence threshold, 20 s        |                   14.6% / 14.4% |   39.8% / 53.7% |
+| WebRTC VAD                                           |                   12.5% / 15.4% |   68.3% / 75.4% |
+| Silero VAD                                           |                     0.2% / 0.2% |    8.0% / 10.8% |
+| Silero VAD plus the paper's de-looping/phrase filter |                     0.0% / 0.0% |     6.5% / 9.4% |
 
 This is not a MiniWhisper benchmark and it did not test RMS, Apple APIs, or Whisper's `no_speech_prob` in isolation. Its phrase filter was built from a research corpus and should not become a product blacklist. The strong result is narrower: a dedicated, effective pre-ASR VAD reduced hallucinations far more than Whisper parameter tuning, and Silero materially outperformed WebRTC in this setup.
 
@@ -80,12 +80,12 @@ This is not a MiniWhisper benchmark and it did not test RMS, Apple APIs, or Whis
 
 The implementation evidence points the same way. Three audited apps that truly reject/segment silence use Silero; Hex does not have an equivalent gate.
 
-| App | Actual mechanism | Policy |
-| --- | --- | --- |
-| Hex | RMS/peak for UI; WhisperKit energy VAD only chooses split points for oversized clips | No short-utterance silence gate; user release ends batch capture |
-| VoiceInk | Bundled whisper.cpp `ggml-silero-v5.1.2.bin`, enabled by default | Integrated pre-ASR speech filtering with upstream defaults; user stop commits streaming |
-| Whispering / Epicenter | Shipped Silero v5 ONNX through `@ricky0123/vad-web` | VAD start/end creates utterance WAVs; misfires are discarded; VAD mode auto-segments |
-| Handy | Shipped Silero v4 ONNX, threshold `0.30`, 60 ms onset, 450 ms pre-roll/tail | Drops non-speech frames; user stop still finalizes recording[^handy-vad] |
+| App                    | Actual mechanism                                                                     | Policy                                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| Hex                    | RMS/peak for UI; WhisperKit energy VAD only chooses split points for oversized clips | No short-utterance silence gate; user release ends batch capture                        |
+| VoiceInk               | Bundled whisper.cpp `ggml-silero-v5.1.2.bin`, enabled by default                     | Integrated pre-ASR speech filtering with upstream defaults; user stop commits streaming |
+| Whispering / Epicenter | Shipped Silero v5 ONNX through `@ricky0123/vad-web`                                  | VAD start/end creates utterance WAVs; misfires are discarded; VAD mode auto-segments    |
+| Handy                  | Shipped Silero v4 ONNX, threshold `0.30`, 60 ms onset, 450 ms pre-roll/tail          | Drops non-speech frames; user stop still finalizes recording[^handy-vad]                |
 
 The closed-source apps in the feature survey advertise VAD, silence removal, or streaming behavior, but do not disclose the detector or thresholds. They are taste evidence, not implementation evidence. Among auditable implementations, dedicated Silero VAD before ASR is the normal robust choice; RMS remains metering, and decoder/output filters remain secondary safeguards.
 

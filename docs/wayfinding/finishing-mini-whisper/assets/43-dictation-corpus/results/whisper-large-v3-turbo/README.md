@@ -2,19 +2,19 @@
 
 The same built-in-microphone recordings as `results/built-in`, replayed through whisper.cpp instead of the app's Parakeet engine. Engine: `whisper-cli` 1.9.2 (Homebrew `whisper-cpp`, ggml 0.20.2, Metal + BLAS backends), model `ggml-large-v3-turbo.bin` (1,624,555,275 bytes, sha256 `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69`, from huggingface `ggerganov/whisper.cpp`, unquantized f16). Flags: `--language en --no-timestamps --output-json`, everything else default — 5 beams, best-of 5, temperature fallback on, 4 threads, flash attention on. Machine: Apple M4 Pro, 48 GiB, macOS 26.5.2. Models live in `~/.cache/whisper.cpp`, outside the repo.
 
-| file | what it is |
-| ---- | ---------- |
-| `stage1.jsonl` | raw engine output |
-| `stage1-score.json` | WER detail, per entry |
-| `stage3-raw.jsonl` | the transcripts the cleanup matrix is scored on |
+| file                | what it is                                      |
+| ------------------- | ----------------------------------------------- |
+| `stage1.jsonl`      | raw engine output                               |
+| `stage1-score.json` | WER detail, per entry                           |
+| `stage3-raw.jsonl`  | the transcripts the cleanup matrix is scored on |
 
 Produced by `./transcribe_whisper.py --stage <jsonl> --recordings <dir> --output <out.jsonl> --model ~/.cache/whisper.cpp/ggml-large-v3-turbo.bin`.
 
 ## Headline
 
-| stage | result |
-| ----- | ------ |
-| 1 | WER **3.90%** (7S 0D 1I over 205 words), 18/25 entries clean, 487 ms median / 496 ms mean / 651 ms max |
+| stage | result                                                                                                 |
+| ----- | ------------------------------------------------------------------------------------------------------ |
+| 1     | WER **3.90%** (7S 0D 1I over 205 words), 18/25 entries clean, 487 ms median / 496 ms mean / 651 ms max |
 
 Parakeet's 1.95% at a 55 ms median still wins both axes, and the latency gap is wider than it looks. `whisper-cli` is a one-shot process, so `latencyMs` here is whisper's own `total time - load time` — the transcription work with the model already resident, which is the only number comparable to Parakeet's warm in-process 55 ms. It still excludes a median **474 ms** (max 551 ms) of process spawn, backend init, and model load that a real per-utterance CLI invocation would pay on top. A resident whisper.cpp server would pay the load once; nothing here measures that configuration.
 

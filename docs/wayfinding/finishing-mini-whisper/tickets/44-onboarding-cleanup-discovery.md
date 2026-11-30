@@ -8,7 +8,7 @@ blocked-by: [18]
 
 ## Question
 
-Cleanup ships disabled and unconfigured, and nothing in the product ever mentions it exists — the pane sits in the settings window, but the settings window is something a satisfied user may never open. Onboarding is the one moment the app has the user's full attention. What is the *minimum* honest mention that gets the feature discovered without burdening the flow?
+Cleanup ships disabled and unconfigured, and nothing in the product ever mentions it exists — the pane sits in the settings window, but the settings window is something a satisfied user may never open. Onboarding is the one moment the app has the user's full attention. What is the _minimum_ honest mention that gets the feature discovered without burdening the flow?
 
 Constraints already decided elsewhere:
 

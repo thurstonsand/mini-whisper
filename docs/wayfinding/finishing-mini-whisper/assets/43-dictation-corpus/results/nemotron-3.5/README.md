@@ -8,12 +8,12 @@ The request came from [Artificial Analysis's announcement](https://x.com/artific
 
 All four engines processed the same 112 recordings: intelligibility (25), intelligibility holdout (15), longform (6), dictionary (24), dictionary holdout (15), and polish raw (27). No gate, vocabulary conditioning, or cleanup in these arms. WER is lower-is-better.
 
-| Engine | Short WER, 40 clips / 327 words | Longform WER, 6 clips / 567 words | Short median, primary 25 clips | Longform median | Model files |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Parakeet TDT v2 | **2.14%** (7 errors) | 8.11% | **39.5 ms** | **109.0 ms** | **464 MB** |
-| Whisper large-v3-turbo | 2.75% (9 errors) | 10.23% | 454.6 ms | 1,298.8 ms | 1,625 MB |
-| Nemotron full, MLX 4-bit | 3.67% (12 errors) | **5.82%** | 363.7 ms | 1,956.3 ms | 19,276 MB |
-| Nemotron Core ML Lite | 9.48% (31 errors) | 6.53% | 172.5 ms | 181.1 ms | 1,364 MB |
+| Engine                   | Short WER, 40 clips / 327 words | Longform WER, 6 clips / 567 words | Short median, primary 25 clips | Longform median | Model files |
+| ------------------------ | ------------------------------: | --------------------------------: | -----------------------------: | --------------: | ----------: |
+| Parakeet TDT v2          |            **2.14%** (7 errors) |                             8.11% |                    **39.5 ms** |    **109.0 ms** |  **464 MB** |
+| Whisper large-v3-turbo   |                2.75% (9 errors) |                            10.23% |                       454.6 ms |      1,298.8 ms |    1,625 MB |
+| Nemotron full, MLX 4-bit |               3.67% (12 errors) |                         **5.82%** |                       363.7 ms |      1,956.3 ms |   19,276 MB |
+| Nemotron Core ML Lite    |               9.48% (31 errors) |                             6.53% |                       172.5 ms |        181.1 ms |    1,364 MB |
 
 Short WER combines the primary and holdout sets; the latency column uses the primary set only. The existing rollup's stage-1-only scores are therefore a different denominator: this run has 1.95%, 3.41%, 4.39%, and 9.76% respectively on those 25 clips alone.
 
@@ -25,10 +25,10 @@ Full Nemotron retains useful material Parakeet loses: `polish-11` includes `quot
 
 Each model received the same sorted union of its dictionary stage's `wants` terms, including on trap recordings. No sentence reference was supplied. Whisper receives a comma-separated decoder prompt; Nemotron receives the MLX port's contextual vocabulary appended to the fixed transcription instruction. Neither has a downstream cleanup pass.
 
-| Arm | Primary exact wants | Holdout exact wants | Combined | Exact trap hits | Median across 39 clips |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Whisper + prompt | 12/18 | **10/10** | 22/28 | 0/14 | 468.6 ms |
-| Nemotron + context | **16/18** | 9/10 | **25/28** | 0/14 | **402.3 ms** |
+| Arm                | Primary exact wants | Holdout exact wants |  Combined | Exact trap hits | Median across 39 clips |
+| ------------------ | ------------------: | ------------------: | --------: | --------------: | ---------------------: |
+| Whisper + prompt   |               12/18 |           **10/10** |     22/28 |            0/14 |               468.6 ms |
+| Nemotron + context |           **16/18** |                9/10 | **25/28** |            0/14 |           **402.3 ms** |
 
 Bare Whisper recovers 13/28 terms; bare Nemotron recovers 7/28. Conditioning makes a substantial difference to both. Nemotron wins the combined conditioned result, but Whisper wins the holdout and uses roughly one-twelfth the weight storage. Nemotron misses `llama.cpp` twice and `Keychain` once; Whisper's five primary misses are `Cerebras`, `Ghostty`, `Homebrew`, `Keychain`, and `tuistory`. Fourteen unbitten traps on one voice are not a general hallucination guarantee; these are the existing scorer's case-sensitive substring checks.
 
@@ -46,12 +46,12 @@ Bare Whisper recovers 13/28 terms; bare Nemotron recovers 7/28. Conditioning mak
 
 ## Exact artifacts
 
-| Engine | Artifact identity |
-| --- | --- |
-| Parakeet v2 | `FluidInference/parakeet-tdt-0.6b-v2-coreml@ee09c569f73759e6d44c9bd16766f477b2b36d39` |
-| Full Nemotron | `nativ-community/Nemotron-3.5-Transcribe-30B-A4B-EA-4bit@c47153ca2ce4024d43e216b81e6db4f67b886545` |
-| Lite | `FluidInference/nemotron-3.5-transcribe-lite-coreml@fe237a37e9042b9de88827fcdbdae2efc4fd4bba` |
-| Whisper | `ggml-large-v3-turbo.bin`, fp16, SHA-256 `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69` |
+| Engine        | Artifact identity                                                                                           |
+| ------------- | ----------------------------------------------------------------------------------------------------------- |
+| Parakeet v2   | `FluidInference/parakeet-tdt-0.6b-v2-coreml@ee09c569f73759e6d44c9bd16766f477b2b36d39`                       |
+| Full Nemotron | `nativ-community/Nemotron-3.5-Transcribe-30B-A4B-EA-4bit@c47153ca2ce4024d43e216b81e6db4f67b886545`          |
+| Lite          | `FluidInference/nemotron-3.5-transcribe-lite-coreml@fe237a37e9042b9de88827fcdbdae2efc4fd4bba`               |
+| Whisper       | `ggml-large-v3-turbo.bin`, fp16, SHA-256 `1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69` |
 
 Each engine directory retains per-recording transcripts and timings in the existing replay schema, plus runtime records. The two `*-context` directories use the same `stage2-bare.jsonl` and `stage2-holdout-bare.jsonl` filenames for scorer compatibility, but their transcripts **are conditioned**. The Nemotron `runtime/stage1.json` files describe the entire resident process; the contextual process did not run stage 1. Whisper runtime records exclude warmup from load time; Nemotron and Lite include it. First-load numbers are not a controlled cold-start comparison.
 

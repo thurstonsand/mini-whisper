@@ -33,13 +33,13 @@ Cleanup today is one slot: one endpoint, one key, one model, configured by hand 
 
 **The lineup.** Factory definitions are compiled in and static:
 
-| id | name | engine | vocabulary | cleanup | credentials | models |
-| --- | --- | --- | --- | --- | --- | --- |
-| `everyday` | Everyday | Parakeet TDT v2 | DICTIONARY block | `gemini-4-hydrogen` at Google's OpenAI-compatible endpoint, reasoning off | Google | gate, Parakeet |
-| `offline` | Offline | Parakeet TDT v2 | recognition sidecar | s1-mini on this Mac | none | gate, Parakeet, s1-mini |
-| `accurate` | Most accurate | ElevenLabs Scribe v2 (hosted) | Scribe `keyterms` + DICTIONARY block | `gemini-4-hydrogen` at Google's OpenAI-compatible endpoint, reasoning off | ElevenLabs, Google | gate |
-| `cerebras` | Parakeet + Cerebras | Parakeet TDT v2 | DICTIONARY block | `qwen-3.8-27b` at `https://api.cerebras.ai/v1`, reasoning `low` | Cerebras | gate, Parakeet |
-| `custom` | Custom | Parakeet TDT v2 | user's choice | any OpenAI-compatible endpoint, optional | the user's endpoint | gate, Parakeet |
+| id         | name                | engine                        | vocabulary                           | cleanup                                                                   | credentials         | models                  |
+| ---------- | ------------------- | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------- | ------------------- | ----------------------- |
+| `everyday` | Everyday            | Parakeet TDT v2               | DICTIONARY block                     | `gemini-4-hydrogen` at Google's OpenAI-compatible endpoint, reasoning off | Google              | gate, Parakeet          |
+| `offline`  | Offline             | Parakeet TDT v2               | recognition sidecar                  | s1-mini on this Mac                                                       | none                | gate, Parakeet, s1-mini |
+| `accurate` | Most accurate       | ElevenLabs Scribe v2 (hosted) | Scribe `keyterms` + DICTIONARY block | `gemini-4-hydrogen` at Google's OpenAI-compatible endpoint, reasoning off | ElevenLabs, Google  | gate                    |
+| `cerebras` | Parakeet + Cerebras | Parakeet TDT v2               | DICTIONARY block                     | `qwen-3.8-27b` at `https://api.cerebras.ai/v1`, reasoning `low`           | Cerebras            | gate, Parakeet          |
+| `custom`   | Custom              | Parakeet TDT v2               | user's choice                        | any OpenAI-compatible endpoint, optional                                  | the user's endpoint | gate, Parakeet          |
 
 `everyday` is the default selection. A factory profile's endpoint and model can each be overridden; overrides survive switching away, and each field's reset icon returns that field alone to the factory value. Each profile that cleans through an endpoint also has a reasoning effort, sent as `reasoning_effort` (Off reaches Anthropic as `thinking: {"type": "disabled"}`, the only control its compatibility layer reads); "Model decides" sends nothing. Anthropic's endpoint is offered only "Model decides" and Off. It is a write-through pop-up below the endpoint facts, stored per profile only while it differs from the profile's own: Cerebras' `low`, and Everyday's and Most accurate's Off, while each runs its factory model, "Model decides" everywhere else, including a model the user picked. Expanded context is per profile the same way: a write-through pop-up of Off, Text, and Screenshot under Reasoning, Text by default and stored only where the user chose otherwise. Without Screen Recording every profile reads nothing, so the row shows Off with Text, still marked the default, greyed beside Screenshot, and choosing stores nothing; the grant brings back Text, or the profile's own choice. An info button beside the label explains the modes. Text and Screenshot both need Screen Recording, though Text could read some windows without it, so the mode works everywhere or not at all: without the grant the menu keeps both greyed with a warning, nothing is read, and the row adds "Allow Screen Recording…", which asks macOS or opens System Settings at Screen Recording; the pane rereads the grant whenever the app returns to the front. The grant is read through ScreenCaptureKit, which sees it at once, so System Settings' "Quit & Reopen" is never needed, though choosing it is harmless; `CGPreflightScreenCaptureAccess` would report it only after a relaunch. Onboarding offers the same grant as an optional third row on its permissions page: once Microphone and Accessibility are granted the page waits on Continue instead of moving on, and the Screen Recording grant moves it on like the others.
 
@@ -72,11 +72,11 @@ So switching to an incomplete profile either delivers raw or says plainly what i
 
 **Models.** The pinned store becomes a library of three assets, each pinned, verified, downloaded, and deleted on its own:
 
-| asset | what | size | used by |
-| --- | --- | --- | --- |
-| Speech gate | Silero VAD, the silence rejection that runs before any engine | 1 MB | every profile |
-| Parakeet TDT v2 | the local engine and its CTC recognition helper | 567 MB | every profile but Most accurate |
-| s1-mini | the local cleanup model, Q4_K_M GGUF | 484 MB | Offline |
+| asset           | what                                                          | size   | used by                         |
+| --------------- | ------------------------------------------------------------- | ------ | ------------------------------- |
+| Speech gate     | Silero VAD, the silence rejection that runs before any engine | 1 MB   | every profile                   |
+| Parakeet TDT v2 | the local engine and its CTC recognition helper               | 567 MB | every profile but Most accurate |
+| s1-mini         | the local cleanup model, Q4_K_M GGUF                          | 484 MB | Offline                         |
 
 Asset directories keep today's folder names, so an existing install validates in place. Downloads are independent: switching to a profile while another profile's download runs leaves that download running, and the new profile asks for its own download the normal way. Nothing is deleted implicitly; the Models pane is the one place an asset goes away. Deleting an asset the active profile depends on asks first (`Delete…`), then the profile reads needs-setup; any other asset goes at once (`Delete`).
 

@@ -4,11 +4,11 @@ Spike code: [`spikes/s1-mini-cleanup/`](../../../spikes/s1-mini-cleanup/). Corpu
 
 ## Latency
 
-| Leg | Median | Min | Max | Footprint |
-| --- | --- | --- | --- | --- |
-| GGUF Q4_K_M, llama.cpp server | **222 ms** | 127 ms | 364 ms | 462 MiB |
-| MLX, bf16 | 391 ms | 278 ms | 1174 ms | ~1.2 GB |
-| gpt-5.6-luna via gateway (baseline) | 3295 ms | 1556 ms | 7962 ms | — |
+| Leg                                 | Median     | Min     | Max     | Footprint |
+| ----------------------------------- | ---------- | ------- | ------- | --------- |
+| GGUF Q4_K_M, llama.cpp server       | **222 ms** | 127 ms  | 364 ms  | 462 MiB   |
+| MLX, bf16                           | 391 ms     | 278 ms  | 1174 ms | ~1.2 GB   |
+| gpt-5.6-luna via gateway (baseline) | 3295 ms    | 1556 ms | 7962 ms | —         |
 
 15× faster than the gateway at Q4. GGUF beats MLX because bf16 pays ~2.4× the memory bandwidth; an MLX 4-bit conversion would likely close that gap, so the runtime choice is not decided by these two numbers alone — but both local legs are an order of magnitude inside the 3 s skip-reveal threshold, and either would make the Polishing pill phase nearly invisible.
 

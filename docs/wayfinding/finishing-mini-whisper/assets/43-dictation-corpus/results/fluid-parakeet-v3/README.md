@@ -4,13 +4,13 @@ The same recordings as the incumbent, replayed through a disposable SwiftPM rele
 
 ## Headline
 
-| stage | accuracy | warm median / max |
-| ----- | -------- | ----------------- |
-| Intelligibility, 25 entries | **2.93% WER**, 6S 0D 0I / 205 words; 19/25 clean | **55.4 / 58.1 ms** |
-| Longform, 6 entries | **13.05% WER**, 9S 36D 29I / 567 words; 0/6 clean | **131.3 / 187.5 ms** |
-| Dictionary bare, 24 entries | **3/18 exact wants**, 0/8 exact traps | **56.3 / 64.6 ms** |
-| Dictionary holdout bare, 15 entries | **2/10 exact wants**, 0/6 exact traps | **56.5 / 60.5 ms** |
-| Polish raw, 27 entries | ASR input to cleanup, not a cleanup score | **57.8 / 99.2 ms** |
+| stage                               | accuracy                                          | warm median / max    |
+| ----------------------------------- | ------------------------------------------------- | -------------------- |
+| Intelligibility, 25 entries         | **2.93% WER**, 6S 0D 0I / 205 words; 19/25 clean  | **55.4 / 58.1 ms**   |
+| Longform, 6 entries                 | **13.05% WER**, 9S 36D 29I / 567 words; 0/6 clean | **131.3 / 187.5 ms** |
+| Dictionary bare, 24 entries         | **3/18 exact wants**, 0/8 exact traps             | **56.3 / 64.6 ms**   |
+| Dictionary holdout bare, 15 entries | **2/10 exact wants**, 0/6 exact traps             | **56.5 / 60.5 ms**   |
+| Polish raw, 27 entries              | ASR input to cleanup, not a cleanup score         | **57.8 / 99.2 ms**   |
 
 Case-folding changes dictionary recall to 6/18 and traps to 2/8; holdout recall to 5/10 and traps to 1/6. These are substring matches under the corpus scorer, not independent judgments of a false recognition.
 
