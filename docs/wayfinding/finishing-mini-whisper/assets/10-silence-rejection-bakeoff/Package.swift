@@ -8,7 +8,7 @@ let package = Package(
     .package(name: "ASREngine", path: "../../../../../Packages/ASREngine"),
     .package(
       url: "https://github.com/FluidInference/FluidAudio.git",
-      exact: "0.18.4",
+      exact: "0.18.5",
       traits: [],
     ),
   ],
