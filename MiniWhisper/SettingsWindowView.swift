@@ -90,8 +90,14 @@ struct SettingsWindowView: View {
       }
     }
     .background {
-      WindowKeyFocus { applyInitialFocus() }
-        .frame(width: 0, height: 0)
+      WindowKeyFocus(
+        onWindowChanged: { pointerTracker.window = $0 },
+        onWindowKey: {
+          pointerTracker.reset()
+          applyInitialFocus()
+        },
+      )
+      .frame(width: 0, height: 0)
     }
     .environment(pointerTracker)
     .onAppear {

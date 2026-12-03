@@ -214,18 +214,12 @@ private struct DictionaryEditSheet: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       Picker("Entry type", selection: correctionBinding) {
-        Text("Word").tag(false)
-        Text("Correction").tag(true)
+        Text("Word ⌘1").tag(false)
+        Text("Correction ⌘2").tag(true)
       }
       .pickerStyle(.segmented)
       .labelsHidden()
-      .accessibilityIdentifier("miniwhisper.dictionary.entry-type")
-      HStack {
-        Text("⌘1").frame(maxWidth: .infinity)
-        Text("⌘2").frame(maxWidth: .infinity)
-      }
-      .font(.caption)
-      .foregroundStyle(.secondary)
+      .accessibilityIdentifier(AccessibilityID.dictionaryEntryType)
       if store.dictionary.draft?.isCorrection == true {
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
           GridRow {

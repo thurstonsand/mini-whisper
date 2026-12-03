@@ -53,6 +53,9 @@ final class ModelsUITests: MiniWhisperUITestCase, SurfaceTagged {
       },
 
       Law("Deleting what the active profile runs on asks first") { app in
+        let offline = app.descendants(matching: .any)["miniwhisper.models.card.offline"]
+        self.hoverAfterEnteringWindow(offline, in: app)
+        self.assertValue("Preview", of: offline)
         let delete = app.buttons["miniwhisper.models.asset.parakeet.delete"]
         try require(delete.awaitHittable(timeout: 2))
         delete.click()
@@ -63,6 +66,14 @@ final class ModelsUITests: MiniWhisperUITestCase, SurfaceTagged {
             "Everyday can’t transcribe until it’s downloaded again.",
           ]
           .awaitExistence())
+        // Hovering another card or leaving the pane onto the sidebar behind a modal alert must
+        // neither switch nor clear the active preview.
+        let custom = app.descendants(matching: .any)["miniwhisper.models.card.custom"]
+        custom.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).hover()
+        custom.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).hover()
+        app.staticTexts["miniwhisper.settings.sidebar.history"].hover()
+        self.assertValue("Preview", of: offline)
+        self.assertValue("", of: custom)
         cancel.click()
         XCTAssertTrue(cancel.awaitNonExistence())
         self.assertValue(

@@ -100,6 +100,7 @@ enum AccessibilityID {
   static let profilesEditing = "miniwhisper.profiles.editing"
   static let modelsFailure = "miniwhisper.models.failure"
   static let dictionaryAdd = "miniwhisper.dictionary.add"
+  static let dictionaryEntryType = "miniwhisper.dictionary.entry-type"
   static let dictionaryText = "miniwhisper.dictionary.text"
   static let dictionaryMisspelling = "miniwhisper.dictionary.misspelling"
   static let dictionarySave = "miniwhisper.dictionary.save"

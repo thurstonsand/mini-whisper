@@ -21,10 +21,8 @@ struct ModelsPane: View {
         patchBay
       }
     }
-    .onHover { inside in
-      if !inside {
-        store.send(.models(.pointerExited))
-      }
+    .windowPointerExit {
+      store.send(.models(.pointerExited))
     }
     .alert(
       "Delete \(models.pendingDeletion?.name ?? "")?", isPresented: deletionPending,

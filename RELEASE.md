@@ -6,6 +6,11 @@
 
 - Scaled the menu bar icon up to fill the menu bar height more cleanly.
 
+### Fixed
+
+- The Dictionary entry sheet now shows ⌘1 and ⌘2 directly inside the Word and Correction buttons instead of on a separate misaligned row.
+- Moving the pointer while a modal sheet or dialog is open in Settings no longer changes highlights or previews in the background.
+
 ## 0.5.1
 
 A custom Polly menu bar icon with clearer status indicators.

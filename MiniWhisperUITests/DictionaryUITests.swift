@@ -61,7 +61,29 @@ final class DictionaryUITests: MiniWhisperUITestCase, SurfaceTagged {
         try require(sheet.awaitExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Edit Entry"].awaitExistence(timeout: 2))
         self.recordScreenshot("recognition-off-sheet", screenshot: app.screenshot())
+        let entryType = sheet.descendants(matching: .any)["miniwhisper.dictionary.entry-type"]
+        try require(entryType.awaitExistence(timeout: 2))
+        XCTAssertTrue(entryType.radioButtons["Word ⌘1"].exists)
+        XCTAssertTrue(entryType.radioButtons["Correction ⌘2"].exists)
+        XCTAssertFalse(sheet.staticTexts["⌘1"].exists)
+        XCTAssertFalse(sheet.staticTexts["⌘2"].exists)
+        // Moving across the modal's exposed edges and sidebar must not disturb background rows.
+        vocabulary.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).hover()
+        vocabulary.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).hover()
+        app.staticTexts["miniwhisper.settings.sidebar.history"].hover()
         XCTAssertTrue(sheet.buttons["Delete"].exists)
+        self.assertValue(
+          "Grey off; Cursor off; Emphasis reduced",
+          of: app.staticTexts[
+            "miniwhisper.dictionary.row.vocabulary.miniwhisper.state",
+          ],
+        )
+        self.assertValue(
+          "Grey on; Cursor on; Emphasis normal",
+          of: app.staticTexts[
+            "miniwhisper.dictionary.row.correction.mini-whisperer.state",
+          ],
+        )
         self.assertValue("mini whisperer", of: app.textFields["miniwhisper.dictionary.misspelling"])
         self.assertKeyboardFocus(on: app.textFields["miniwhisper.dictionary.misspelling"])
         self.assertValue("MiniWhisper", of: app.textFields["miniwhisper.dictionary.text"])
@@ -79,6 +101,7 @@ final class DictionaryUITests: MiniWhisperUITestCase, SurfaceTagged {
         add.click()
         try require(sheet.awaitExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Add Entry"].exists)
+        self.recordScreenshot("add-entry-sheet", screenshot: app.screenshot())
         let save = app.buttons["miniwhisper.dictionary.save"]
         try require(save.awaitExistence(timeout: 2))
         XCTAssertFalse(save.isEnabled)

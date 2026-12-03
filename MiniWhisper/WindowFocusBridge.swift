@@ -146,7 +146,11 @@ struct WindowKeyFocus: NSViewRepresentable {
   final class KeyObserverView: NSView {
     // MARK: Lifecycle
 
-    init(onWindowKey: @escaping () -> Void) {
+    init(
+      onWindowChanged: @escaping (NSWindow?) -> Void,
+      onWindowKey: @escaping () -> Void,
+    ) {
+      self.onWindowChanged = onWindowChanged
       self.onWindowKey = onWindowKey
       super.init(frame: .zero)
     }
@@ -158,11 +162,13 @@ struct WindowKeyFocus: NSViewRepresentable {
 
     // MARK: Internal
 
+    var onWindowChanged: (NSWindow?) -> Void
     var onWindowKey: () -> Void
 
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
       NotificationCenter.default.removeObserver(self)
+      onWindowChanged(window)
       guard let window else {
         return
       }
@@ -181,13 +187,15 @@ struct WindowKeyFocus: NSViewRepresentable {
     }
   }
 
+  let onWindowChanged: (NSWindow?) -> Void
   let onWindowKey: () -> Void
 
   func makeNSView(context _: Context) -> KeyObserverView {
-    KeyObserverView(onWindowKey: onWindowKey)
+    KeyObserverView(onWindowChanged: onWindowChanged, onWindowKey: onWindowKey)
   }
 
   func updateNSView(_ view: KeyObserverView, context _: Context) {
+    view.onWindowChanged = onWindowChanged
     view.onWindowKey = onWindowKey
   }
 }

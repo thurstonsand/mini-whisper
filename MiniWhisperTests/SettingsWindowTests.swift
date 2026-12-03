@@ -1,3 +1,4 @@
+import AppKit
 import AppSettings
 import ComposableArchitecture
 import Foundation
@@ -127,5 +128,58 @@ import Testing
     #expect(
       ChangelogPane.badge(for: version, channelKind: .nightly, installedVersion: "0.4.1") == nil,
     )
+  }
+
+  @Test func `pointer tracker blocks movement while a modal or inactive window is up and reseeds on resume`() {
+    let tracker = WindowPointerTracker()
+    #expect(!tracker.allowsHover)
+    #expect(!tracker.recordMovement(to: CGPoint(x: 10, y: 10)))
+
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+      styleMask: [.titled],
+      backing: .buffered,
+      defer: false,
+    )
+    tracker.window = window
+    // An unshown window is never key, so hover stays closed.
+    #expect(!tracker.allowsHover)
+    #expect(!tracker.recordMovement(to: CGPoint(x: 20, y: 10)))
+
+    var state = WindowPointerState()
+    func move(
+      _ x: CGFloat,
+      isKeyWindow: Bool = true,
+      hasAttachedSheet: Bool = false,
+      hasModalWindow: Bool = false,
+    ) -> Bool {
+      state.recordMovement(
+        to: CGPoint(x: x, y: 10),
+        isKeyWindow: isKeyWindow,
+        hasAttachedSheet: hasAttachedSheet,
+        hasModalWindow: hasModalWindow,
+      )
+    }
+
+    // First sample seeds the parked pointer; a second distinct sample moves.
+    #expect(!move(10))
+    #expect(!move(10))
+    #expect(move(24))
+
+    // Each blocking condition suppresses movement and clears the seeded point.
+    #expect(!move(40, hasAttachedSheet: true))
+    #expect(state.location == nil)
+    #expect(!move(50, hasModalWindow: true))
+    #expect(!move(60, isKeyWindow: false))
+
+    // Resuming seeds the post-modal position without jumping, then responds to the next real move.
+    #expect(!move(60))
+    #expect(move(72))
+
+    // Resetting on window activation suppresses even a distinct post-activation sample until the
+    // pointer moves again.
+    state.reset()
+    #expect(!move(96))
+    #expect(move(108))
   }
 }

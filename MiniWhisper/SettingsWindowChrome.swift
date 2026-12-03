@@ -118,10 +118,73 @@ private struct WindowKeys: ViewModifier {
   }
 }
 
+// MARK: - WindowPointerState
+
+/// Pure hover-gate state machine shared by `WindowPointerTracker` and unit tests: hover is valid
+/// only while the host window is key with no attached sheet or app-modal window blocking it, and
+/// any block or reset clears the seeded pointer so a parked cursor cannot claim hover on resume.
+struct WindowPointerState: Equatable {
+  var location: CGPoint?
+
+  mutating func recordMovement(
+    to location: CGPoint,
+    isKeyWindow: Bool,
+    hasAttachedSheet: Bool,
+    hasModalWindow: Bool,
+  ) -> Bool {
+    guard isKeyWindow, !hasAttachedSheet, !hasModalWindow else {
+      self.location = nil
+      return false
+    }
+    defer { self.location = location }
+    guard let pointerLocation = self.location, pointerLocation != location else {
+      return false
+    }
+    return true
+  }
+
+  mutating func reset() {
+    location = nil
+  }
+}
+
 // MARK: - WindowPointerTracker
 
+/// Owns the settings window's hover gate. Hover is active only while the host window is key with
+/// no attached sheet or app-modal dialog blocking it, so modals presented by any pane cannot leak
+/// pointer movement or exit events to background rows.
 @MainActor @Observable final class WindowPointerTracker {
-  var location: CGPoint?
+  // MARK: Internal
+
+  @ObservationIgnored weak var window: NSWindow?
+
+  var allowsHover: Bool {
+    guard let window else {
+      return false
+    }
+    return window.isKeyWindow && window.attachedSheet == nil && NSApp.modalWindow == nil
+  }
+
+  func recordMovement(to location: CGPoint) -> Bool {
+    guard let window else {
+      state.reset()
+      return false
+    }
+    return state.recordMovement(
+      to: location,
+      isKeyWindow: window.isKeyWindow,
+      hasAttachedSheet: window.attachedSheet != nil,
+      hasModalWindow: NSApp.modalWindow != nil,
+    )
+  }
+
+  func reset() {
+    state.reset()
+  }
+
+  // MARK: Private
+
+  @ObservationIgnored private var state = WindowPointerState()
 }
 
 // MARK: - WindowPointerMovement
@@ -136,17 +199,34 @@ private struct WindowPointerMovement: ViewModifier {
 
   func body(content: Content) -> some View {
     content.onContinuousHover(coordinateSpace: .global) { phase in
-      guard case let .active(location) = phase else {
-        return
-      }
-      defer { pointerTracker.location = location }
-      guard let pointerLocation = pointerTracker.location, pointerLocation != location else {
+      guard case let .active(location) = phase, pointerTracker.recordMovement(to: location) else {
         return
       }
       if store.interaction.mode != .mouse {
         store.send(.pointerMoved)
       }
       onMove()
+    }
+  }
+
+  // MARK: Private
+
+  @Environment(WindowPointerTracker.self) private var pointerTracker
+}
+
+// MARK: - WindowPointerExit
+
+private struct WindowPointerExit: ViewModifier {
+  // MARK: Internal
+
+  let onExit: () -> Void
+
+  func body(content: Content) -> some View {
+    content.onHover { inside in
+      guard !inside, pointerTracker.allowsHover else {
+        return
+      }
+      onExit()
     }
   }
 
@@ -286,6 +366,10 @@ extension View {
     store: StoreOf<SettingsWindowFeature>, onMove: @escaping () -> Void = {},
   ) -> some View {
     modifier(WindowPointerMovement(store: store, onMove: onMove))
+  }
+
+  func windowPointerExit(onExit: @escaping () -> Void) -> some View {
+    modifier(WindowPointerExit(onExit: onExit))
   }
 
   /// The window paints its own ring — every focusable control in it has `focusEffectDisabled` —
