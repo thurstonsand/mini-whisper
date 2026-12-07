@@ -11,8 +11,8 @@ let package = Package(
     // whatever these bytes are, and nothing resolves to a newer one behind our back.
     .binaryTarget(
       name: "llama",
-      url: "https://github.com/ggml-org/llama.cpp/releases/download/b11801/llama-b11801-xcframework.zip",
-      checksum: "188a0c411c52f729d4bf188b0e2ca5759ab89da386c77ac36f492d1a4742721b",
+      url: "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-xcframework.zip",
+      checksum: "d67f2446d7ba353cd7145f4fc5ff36f1b92698334ee1fefed81de4bacfbad322",
     ),
     .target(name: "LocalCleanup", dependencies: ["llama", "ModelLibrary"]),
     .testTarget(name: "LocalCleanupTests", dependencies: ["LocalCleanup", "ModelLibrary"]),
