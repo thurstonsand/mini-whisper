@@ -156,7 +156,7 @@ import TranscriptCleanup
     await store.send(.transcriptionCompleted(1, .transcript("dash dash help")))
     await store.finish()
 
-    #expect(slots.values == [CredentialSlot(profile: .custom, provider: .endpoint)])
+    #expect(slots.values == [Credential(service: .host("gateway.example"))])
     #expect(store.state.history.entries.first?.original?.cleanup?.model == "gpt-oss-120b")
   }
 
@@ -456,16 +456,16 @@ private let fieldContext = FocusedTextContext(
 private final class SlotRecorder: @unchecked Sendable {
   // MARK: Internal
 
-  var values: [CredentialSlot] {
+  var values: [Credential] {
     lock.withLock { stored }
   }
 
-  func record(_ slot: CredentialSlot) {
-    lock.withLock { stored.append(slot) }
+  func record(_ credential: Credential) {
+    lock.withLock { stored.append(credential) }
   }
 
   // MARK: Private
 
   private let lock = NSLock()
-  private var stored: [CredentialSlot] = []
+  private var stored: [Credential] = []
 }

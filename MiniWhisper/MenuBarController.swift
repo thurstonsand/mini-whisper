@@ -120,7 +120,7 @@ import Metrics
     menu.addItem(status)
 
     for degradation in state.degradations {
-      let presentation = degradation.presentation
+      let presentation = degradation.presentation(for: store.health.engine)
       let repair = item(
         title: presentation.title, identifier: AccessibilityID.menuRepair(degradation),
         label: presentation.title, value: presentation.reason,
@@ -200,9 +200,9 @@ import Metrics
     guard let degradation = sender.representedObject as? Degradation else {
       preconditionFailure("A repair row was built without the failure it repairs")
     }
-    // A key is typed into the Profiles pane, so the repair is the pane, open.
+    // Keys live in the Models pane, so the repair opens Models.
     if degradation == .engineKeyMissing || degradation == .cleanupKeyMissing {
-      presentSettings(destination: .profiles)
+      presentSettings(destination: .models)
       return
     }
     // A file's repair is two choices, and both live on the Settings pane's row.

@@ -54,14 +54,14 @@ final class OnboardingManifestUITests: MiniWhisperUITestCase, SurfaceTagged {
         self.assertValue("Selected", of: app.buttons["miniwhisper.profiles.card.offline"])
         app.typeKey(.downArrow, modifierFlags: [])
         self.assertValue(
-          "1.1 MB downloads while you finish setup.",
+          "1.41 GB downloads while you finish setup.",
           of: app.staticTexts["miniwhisper.onboarding.welcome.model-info"],
         )
         self.assertValue("Selected", of: app.buttons["miniwhisper.profiles.card.accurate"])
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(app.secureTextFields["miniwhisper.onboarding.keys.elevenlabs"]
+        XCTAssertTrue(app.secureTextFields["miniwhisper.onboarding.keys.google"]
           .awaitExistence())
-        XCTAssertTrue(app.secureTextFields["miniwhisper.onboarding.keys.google"].exists)
+        XCTAssertFalse(app.secureTextFields["miniwhisper.onboarding.keys.elevenlabs"].exists)
       },
     )
 

@@ -128,7 +128,7 @@ enum OnboardingStep: Int, Equatable {
     }
 
     struct KeyFailure: Equatable {
-      let slot: CredentialSlot
+      let credential: Credential
       let message: String
     }
 
@@ -136,8 +136,8 @@ enum OnboardingStep: Int, Equatable {
     @Shared var health: AppHealth
     /// Which of the active profile's keys the Keychain holds. Unread is not missing: until the
     /// Keychain has answered, no step is shown that it might not need.
-    var storedKeys: Set<CredentialSlot>?
-    var keyDrafts: [CredentialSlot: String] = [:]
+    var storedKeys: Set<Credential>?
+    var keyDrafts: [Credential: String] = [:]
     var keyFailure: KeyFailure?
     /// The rail can visit later steps before the keys are supplied.
     var hasSkippedKeys = false
@@ -176,7 +176,7 @@ enum OnboardingStep: Int, Equatable {
       settings.activeProfile
     }
 
-    var missingKeys: [CredentialSlot] {
+    var missingKeys: [Credential] {
       guard let storedKeys else {
         return []
       }
@@ -335,15 +335,15 @@ enum OnboardingStep: Int, Equatable {
     }
 
     /// The keys as a sentence names them: "an Anthropic key", "ElevenLabs and Google keys".
-    static func keysPhrase(_ slots: [CredentialSlot]) -> String {
-      guard slots.count > 1 else {
-        return slots[0].provider.keyPhrase
+    static func keysPhrase(_ credentials: [Credential]) -> String {
+      guard credentials.count > 1 else {
+        return credentials[0].keyPhrase
       }
-      return "\(slots.map(\.provider.displayName).formatted(.list(type: .and))) keys"
+      return "\(credentials.map(\.displayName).formatted(.list(type: .and))) keys"
     }
 
-    func draft(for slot: CredentialSlot) -> String {
-      (keyDrafts[slot] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    func draft(for credential: Credential) -> String {
+      (keyDrafts[credential] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// macOS prompts at most once per permission, so an unfulfilled request means the rest of the
@@ -370,10 +370,10 @@ enum OnboardingStep: Int, Equatable {
     case assetsUpdated([ModelAsset: AssetState])
     case present(OnboardingSnapshot)
     case profileSelected(ProfileID)
-    case keyEdited(CredentialSlot, String)
+    case keyEdited(Credential, String)
     case keysContinueTapped
     case keysVerified
-    case keysCheckFailed(CredentialSlot, String)
+    case keysCheckFailed(Credential, String)
     case useCustomTapped
     case useOfflineTapped
     case practiceKeyChanged(Bool, Duration)
@@ -476,9 +476,9 @@ enum OnboardingStep: Int, Equatable {
         state.keyFailure = nil
         state.hasSkippedKeys = false
         return .send(.delegate(.profileSelected))
-      case let .keyEdited(slot, text):
-        state.keyDrafts[slot] = text
-        if state.keyFailure?.slot == slot {
+      case let .keyEdited(credential, text):
+        state.keyDrafts[credential] = text
+        if state.keyFailure?.credential == credential {
           state.keyFailure = nil
         }
         return .none
@@ -488,16 +488,17 @@ enum OnboardingStep: Int, Equatable {
           return .none
         }
         let speechConfiguration = state.settings.profiles.scribeConfiguration
-        var engineKey: (slot: CredentialSlot, key: String)?
-        if let slot = state.profile.engineCredential, state.missingKeys.contains(slot) {
-          engineKey = (slot, state.draft(for: slot))
+        var engineKey: (credential: Credential, key: String)?
+        if let credential = state.profile.engineCredential, state.missingKeys.contains(credential) {
+          engineKey = (credential, state.draft(for: credential))
         }
-        var cleanupKey: (slot: CredentialSlot, key: String, configuration: CleanupConfiguration)?
-        if let leg = state.profile.endpointLeg, state.missingKeys.contains(leg.credential),
-           let endpoint = leg.endpoint, let model = leg.model
+        var cleanupKey: (credential: Credential, key: String, configuration: CleanupConfiguration)?
+        if let leg = state.profile.endpointLeg, let credential = leg.credential,
+           state.missingKeys.contains(credential), let endpoint = leg.endpoint,
+           let model = leg.model
         {
           cleanupKey = (
-            leg.credential, state.draft(for: leg.credential),
+            credential, state.draft(for: credential),
             CleanupConfiguration(
               endpoint: endpoint, model: model, reasoningEffort: .modelDecides,
               timeout: CleanupConfiguration.verificationTimeout,
@@ -512,55 +513,44 @@ enum OnboardingStep: Int, Equatable {
         state.failureMessage = nil
         state.keyFailure = nil
         return .run { [engineKey, cleanupKey] send in
-          if let (slot, key) = engineKey {
-            let provider = slot.provider.displayName
+          if let (credential, key) = engineKey {
             do {
               try await asrEngine.verifyHosted(speechConfiguration, key)
-            } catch ASREngineError.credentialRejected {
-              await send(.keysCheckFailed(slot, "Invalid \(provider) key."))
-              return
-            } catch is URLError {
-              await send(.keysCheckFailed(slot, "Couldn’t reach \(provider)."))
-              return
             } catch {
-              onboardingLogger.error(
-                "Key check failed: \(error.localizedDescription, privacy: .public)",
+              let message = KeyEditorFeature.hostedSpeechFailureMessage(
+                error, credential: credential, namesProvider: true,
               )
-              await send(.keysCheckFailed(slot, "Couldn’t check the key with \(provider)."))
+              await send(.keysCheckFailed(credential, message))
               return
             }
           }
-          if let (slot, key, configuration) = cleanupKey {
-            let provider = slot.provider.displayName
+          if let (credential, key, configuration) = cleanupKey {
             switch await cleanup.verify(configuration, key) {
             case .verified:
               break
             case .cancelled:
-              await send(.keysCheckFailed(slot, "Couldn’t check the key with \(provider)."))
+              await send(
+                .keysCheckFailed(
+                  credential, "Couldn’t check the key with \(credential.displayName).",
+                ),
+              )
               return
             case let .failed(failure):
               onboardingLogger.error(
                 "Key check failed: \(failure.localizedDescription, privacy: .public)",
               )
-              if failure.rejectsKey {
-                await send(.keysCheckFailed(slot, "Invalid \(provider) key."))
-                return
-              }
-              switch failure {
-              case .unreachable,
-                   .timedOut:
-                await send(.keysCheckFailed(slot, "Couldn’t reach \(provider)."))
-              default:
-                await send(.keysCheckFailed(slot, "Couldn’t check the key with \(provider)."))
-              }
+              let message = KeyEditorFeature.cleanupFailureMessage(
+                failure, credential: credential, namesProvider: true,
+              )
+              await send(.keysCheckFailed(credential, message))
               return
             }
           }
           await send(.keysVerified)
         }
-      case let .keysCheckFailed(slot, message):
+      case let .keysCheckFailed(credential, message):
         state.isCheckingKeys = false
-        state.keyFailure = .init(slot: slot, message: message)
+        state.keyFailure = .init(credential: credential, message: message)
         return .none
       case .keysVerified:
         state.isCheckingKeys = false
@@ -585,9 +575,11 @@ enum OnboardingStep: Int, Equatable {
         guard state.visibleStep == .keys || state.visibleStep == .tryIt else {
           return .none
         }
+        let chosenEngine = state.profile.engine
         state.$settings.withLock {
           $0.profiles.active = action == .useOfflineTapped ? .offline : .custom
           if action == .useCustomTapped {
+            $0.profiles.custom.engine = chosenEngine
             $0.profiles.custom.cleanupEnabled = false
           }
         }
@@ -836,10 +828,10 @@ enum OnboardingStep: Int, Equatable {
     }.cancellable(id: CancelID.permissionPolling, cancelInFlight: true)
   }
 
-  private func storedKeys(of profile: Profile) -> Set<CredentialSlot> {
-    Set(profile.credentials.filter { slot in
+  private func storedKeys(of profile: Profile) -> Set<Credential> {
+    Set(profile.credentials.filter { credential in
       do {
-        return try keychain.read(slot) != nil
+        return try keychain.read(credential) != nil
       } catch {
         onboardingLogger.error("Key unreadable: \(error.localizedDescription, privacy: .public)")
         return false

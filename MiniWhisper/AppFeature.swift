@@ -130,9 +130,9 @@ private let performanceLogger = Logger(
     @Shared var dictionary: DictionaryContents
     @Shared var health: AppHealth
     var onboardingCompleted = false
-    /// Startup found a user past onboarding who has not yet said what replaces Haiku. The shell
-    /// opens the pane that asks.
-    var asksAboutHaiku = false
+    /// Startup found a user past onboarding who has not yet answered a profile retirement prompt.
+    /// The shell opens the pane that asks.
+    var asksAboutRetirement = false
 
     /// History maintenance rewrites the whole log, so it waits for every dictation still owed an
     /// entry, not only the one in the pill.
@@ -309,8 +309,16 @@ private let performanceLogger = Logger(
       case let .settingsWindow(.models(.delegate(.deleteAsset(asset)))):
         return deleteAsset(asset, &state)
       // The child has already made the choice; the app follows it to the engine it names.
-      case .settingsWindow(.profiles(.profileSelected)):
+      case .settingsWindow(.profiles(.profileSelected)),
+           .settingsWindow(.profiles(.customEngineSelected)):
         checkCleanupKey(&state)
+        return .merge(activateEngine(&state), prepareLocalCleanup(state))
+      case let .settingsWindow(.profiles(.retirementAnswered(answer))):
+        state.asksAboutRetirement = false
+        checkCleanupKey(&state)
+        if answer == .acceptCohere {
+          return setUpModel(&state)
+        }
         return .merge(activateEngine(&state), prepareLocalCleanup(state))
       case let .settingsWindow(.models(.delegate(.downloadAsset(asset)))):
         return downloadAsset(asset, &state)
@@ -318,11 +326,11 @@ private let performanceLogger = Logger(
       // failure is said there as well as in the pane.
       case let .settingsWindow(.models(.assetDownloadFailed(message))):
         return state.onboarding.isPresented ? .send(.onboarding(.modelSetupFailed(message))) : .none
-      // A hosted engine's key is read when it is needed, so a new one only has to be noticed.
-      case let .settingsWindow(.profiles(.delegate(.keysStored(slots)))):
+      // A hosted engine's key is read when it is needed, so a change only has to be noticed.
+      case let .settingsWindow(.models(.delegate(.keysChanged(credentials)))):
         checkCleanupKey(&state)
-        guard let engineSlot = state.settings.activeProfile.engineCredential,
-              slots.contains(engineSlot)
+        guard let engineCredential = state.settings.activeProfile.engineCredential,
+              credentials.contains(engineCredential)
         else {
           return .none
         }
@@ -382,6 +390,16 @@ private let performanceLogger = Logger(
             """,
           )
         }
+        do {
+          let migration = try keychain.migrateLegacyAccounts(state.settings.profiles)
+          if migration.hadLegacyAccurateScribeKey, state.settings.profiles.active == .accurate {
+            state.$settings.withLock { $0.profiles.noteLegacyAccurateScribe() }
+          }
+        } catch {
+          settingsLogger.error(
+            "Legacy Keychain migration failed: \(error.localizedDescription, privacy: .public)",
+          )
+        }
         state.$health.withLock { $0.engine = state.settings.activeProfile.engine }
         checkCleanupKey(&state)
         return .merge(
@@ -439,8 +457,8 @@ private let performanceLogger = Logger(
         return .none
       case let .startupResolved(facts):
         state.onboardingCompleted = facts.onboardingCompleted
-        state.asksAboutHaiku =
-          facts.onboardingCompleted && state.settings.profiles.haikuRetirement != nil
+        state.asksAboutRetirement =
+          facts.onboardingCompleted && state.settings.profiles.retirement != nil
         state.$health.withLock { $0.micStatus = facts.permissions.microphoneStatus }
         state.$health.withLock { $0.engineReadiness = facts.engineReadiness }
         logEngineReadiness(facts.engineReadiness, state.health.engine)
@@ -451,7 +469,16 @@ private let performanceLogger = Logger(
         // Consent is what makes a download durable, so an interrupted one resumes here rather
         // than waiting for a user who has finished onboarding to find the menu bar. A failed
         // setup is left alone: retrying it every launch would be a network loop nobody asked for.
+        // While a Scribe retirement question is pending, wait for the user's answer before pulling
+        // the 1.4 GB Cohere weights so "Keep ElevenLabs Scribe" never starts an unwanted download.
+        let awaitingScribeChoice =
+          if case .scribe = state.settings.profiles.retirement {
+            true
+          } else {
+            false
+          }
         if facts.modelDownloadConsented,
+           !awaitingScribeChoice,
            facts.engineReadiness == .modelMissing
            || !facts.onboardingCompleted && needsCleanupModel(state)
         {
@@ -764,7 +791,7 @@ private let performanceLogger = Logger(
         }
         // A local engine that fails has broken; a hosted one has failed this request, and the
         // next dictation asks the service again.
-        if state.health.engine == .parakeet {
+        if !state.health.engine.isHosted {
           state.$health.withLock { $0.engineReadiness = .failed(message) }
         }
         engineLogger.error("Transcription failed: \(message, privacy: .public)")
@@ -966,19 +993,15 @@ private let performanceLogger = Logger(
       case let .onboarding(.delegate(.permissionsUpdated(permissions))):
         state.$health.withLock { $0.micStatus = permissions.microphoneStatus }
         return reconcileAccessibility(permissions.hasAccessibilityPermission, &state)
-      // The profile chosen in onboarding is the answer to what replaces Haiku.
+      // The profile chosen in onboarding answers any pending profile retirement.
       case .onboarding(.delegate(.completed)):
         state.onboardingCompleted = true
-        guard state.settings.profiles.haikuRetirement != nil else {
-          return .none
+        if state.settings.profiles.haikuRetirement != nil {
+          state.$settings.withLock { $0.profiles.acceptHydrogen() }
+        } else if state.settings.profiles.scribeRetirement != nil {
+          state.$settings.withLock { $0.profiles.acceptCohere() }
         }
-        state.$settings.withLock { $0.profiles.acceptHydrogen() }
-        return .run { _ in
-          try keychain.adopt(HaikuRetirement.keyAccount, nil)
-        } catch: { error, _ in
-          settingsLogger
-            .error("Haiku's key was not deleted: \(error.localizedDescription, privacy: .public)")
-        }
+        return .none
       case .onboarding,
            .pill:
         return .none
@@ -1126,7 +1149,7 @@ private let performanceLogger = Logger(
       setUpModel(&state)
     case .engineKeyMissing,
          .cleanupKeyMissing:
-      .send(.settingsWindow(.selectionChanged(.profiles)))
+      .send(.settingsWindow(.selectionChanged(.models)))
     case .settingsFileUnreadable,
          .historyFileUnreadable:
       .send(.settingsWindow(.selectionChanged(.settings)))
@@ -1230,9 +1253,11 @@ private let performanceLogger = Logger(
   private func checkCleanupKey(_ state: inout State) {
     let profile = state.settings.activeProfile
     var missing: CredentialProvider?
-    if !profile.isCustom, let slot = profile.endpointLeg?.credential {
+    if !profile.isCustom, let credential = profile.endpointLeg?.credential,
+       let provider = credential.provider
+    {
       do {
-        missing = try keychain.read(slot) == nil ? slot.provider : nil
+        missing = try keychain.read(credential) == nil ? provider : nil
       } catch {
         // An unreadable Keychain is a cleanup failure each dictation reports on its own.
         settingsLogger.error(
@@ -1246,15 +1271,15 @@ private let performanceLogger = Logger(
   /// A refused key reads invalid from the dictation that was refused until one that cleans.
   private func noteKeyVerdict(_ resolution: CleanupResolution, state: inout State) {
     guard case let .attempted(_, attempt) = resolution,
-          let slot = state.settings.activeProfile.endpointLeg?.credential
+          let credential = state.settings.activeProfile.endpointLeg?.credential
     else {
       return
     }
     switch attempt {
     case .cleaned:
-      state.$health.withLock { _ = $0.rejectedKeys.remove(slot) }
+      state.$health.withLock { _ = $0.rejectedKeys.remove(credential) }
     case let .failed(failure, _) where failure.rejectsKey:
-      state.$health.withLock { _ = $0.rejectedKeys.insert(slot) }
+      state.$health.withLock { _ = $0.rejectedKeys.insert(credential) }
     case .failed,
          .skipped:
       break

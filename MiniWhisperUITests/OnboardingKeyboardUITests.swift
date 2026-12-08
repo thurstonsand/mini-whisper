@@ -67,41 +67,31 @@ final class OnboardingKeyboardUITests: MiniWhisperUITestCase, SurfaceTagged {
     let app = launch("onboarding-keys")
     defer { terminate(app) }
 
-    for (scene, providers) in [
-      ("onboarding-keys", ["google"]),
-      ("onboarding-keys-accurate", ["elevenlabs", "google"]),
-    ] {
-      if scene != "onboarding-keys" {
-        presentScene(scene)
-      }
-      let stops = providers.flatMap { provider in
-        [
-          app.descendants(matching: .any)["miniwhisper.onboarding.keys.\(provider)"],
-          app.descendants(matching: .any)["miniwhisper.onboarding.keys.\(provider).link"],
-        ]
-      }
-      XCTAssertTrue(stops[0].awaitExistence(timeout: 5))
-      stops[0].click()
-      assertKeyboardFocus(on: stops[0])
-      for stop in stops.dropFirst() {
-        app.typeKey(.tab, modifierFlags: [])
-        assertKeyboardFocus(on: stop)
-      }
-      recordScreenshot("\(scene)-key-help-focused", screenshot: app.screenshot())
-      for stop in stops.dropLast().reversed() {
-        app.typeKey(.tab, modifierFlags: [.shift])
-        assertKeyboardFocus(on: stop)
-      }
-      assertLabel(
-        providers.count == 1 ? "Skip cleanup" : "Use offline speech, skip cleanup",
-        of: app.descendants(matching: .any)["miniwhisper.onboarding.keys.use-custom"],
-      )
+    let stops = [
+      app.descendants(matching: .any)["miniwhisper.onboarding.keys.google"],
+      app.descendants(matching: .any)["miniwhisper.onboarding.keys.google.link"],
+    ]
+    XCTAssertTrue(stops[0].awaitExistence(timeout: 5))
+    stops[0].click()
+    assertKeyboardFocus(on: stops[0])
+    for stop in stops.dropFirst() {
+      app.typeKey(.tab, modifierFlags: [])
+      assertKeyboardFocus(on: stop)
     }
+    recordScreenshot("onboarding-keys-key-help-focused", screenshot: app.screenshot())
+    for stop in stops.dropLast().reversed() {
+      app.typeKey(.tab, modifierFlags: [.shift])
+      assertKeyboardFocus(on: stop)
+    }
+    assertLabel(
+      "Skip cleanup",
+      of: app.descendants(matching: .any)["miniwhisper.onboarding.keys.use-custom"],
+    )
+
+    presentScene("onboarding-keys-accurate")
     let window = app.windows["miniwhisper.onboarding.window"]
     let continueButton = app.buttons["miniwhisper.onboarding.keys.continue"]
     XCTAssertGreaterThanOrEqual(window.frame.maxY - continueButton.frame.maxY, 24)
-    app.secureTextFields["miniwhisper.onboarding.keys.elevenlabs"].click()
-    app.typeText("scene-key")
     app.secureTextFields["miniwhisper.onboarding.keys.google"].click()
     app.typeText("sk-rejected-scene")
     continueButton.click()
@@ -116,13 +106,15 @@ final class OnboardingKeyboardUITests: MiniWhisperUITestCase, SurfaceTagged {
     )
     XCTAssertGreaterThanOrEqual(window.frame.maxY - continueButton.frame.maxY, 24)
     XCTAssertLessThan(failure.frame.maxY, continueButton.frame.minY)
-    recordScreenshot("two-keys-validation-error", screenshot: app.screenshot())
+    recordScreenshot("keys-validation-error", screenshot: app.screenshot())
     XCTAssertTrue(app.buttons["miniwhisper.onboarding.keys.use-offline"].awaitExistence())
+    // Coming from Most accurate, Skip cleanup keeps Cohere Transcribe 2 so the download isn't
+    // wasted.
     app.descendants(matching: .any)["miniwhisper.onboarding.keys.use-custom"].click()
     XCTAssertTrue(app.groups["miniwhisper.onboarding.permissions"].awaitExistence())
     app.buttons["miniwhisper.onboarding.rail.model"].click()
     assertValue(
-      "Prepare Parakeet TDT v2",
+      "Prepare Cohere Transcribe 2",
       of: app.staticTexts["miniwhisper.onboarding.model.title"],
     )
   }

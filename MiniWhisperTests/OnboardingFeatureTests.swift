@@ -211,7 +211,7 @@ struct OnboardingStepDerivationTests {
     await store.send(.present(initialSnapshot)) {
       $0.isPresented = true
       $0.snapshot = initialSnapshot
-      $0.storedKeys = [CredentialSlot(profile: .everyday, provider: .google)]
+      $0.storedKeys = [Credential(.google)]
     }
     await store.receive(.delegate(.setupModelRequested))
 
@@ -780,15 +780,12 @@ struct OnboardingStepDerivationTests {
     #expect(state.welcomeFootnote == "568.3 MB downloads while you finish setup.")
     #expect(state.welcomeActionTitle == "Download & Continue")
     state.$settings.withLock { $0.profiles.active = .accurate }
-    #expect(state.welcomeFootnote == "1.1 MB downloads while you finish setup.")
+    #expect(state.welcomeFootnote == "1.41 GB downloads while you finish setup.")
 
     state.$settings.withLock { $0.profiles.active = .offline }
     state.assets[.gate] = .installed(bytes: ModelAsset.gate.pinnedBytes)
     state.assets[.parakeet] = .installed(bytes: ModelAsset.parakeet.pinnedBytes)
-    let size = ByteCountFormatter.string(
-      fromByteCount: Int64(ModelAsset.s1Mini.pinnedBytes), countStyle: .file,
-    )
-    #expect(state.welcomeFootnote == "\(size) downloads while you finish setup.")
+    #expect(state.welcomeFootnote == "484.2 MB downloads while you finish setup.")
     #expect(state.welcomeActionTitle == "Download & Continue")
     state.assets[.s1Mini] = .installed(bytes: ModelAsset.s1Mini.pinnedBytes)
     #expect(state.welcomeActionTitle == "Continue")
@@ -796,19 +793,26 @@ struct OnboardingStepDerivationTests {
 
   /// Most accurate needs two keys, each in its own slot: a key pasted into the wrong one would be
   /// sent to the wrong company.
-  @Test func `every missing key must be typed, and each lands in its own slot`() async {
-    let stored = TestBox<[CredentialSlot: String]>([:])
+  @Test func `every missing key must be typed, and each lands in its own service account`() async {
+    let stored = TestBox<[Credential: String]>([:])
     var state = welcomeState()
     state.isShowingWelcome = false
     state.snapshot.hasModelDownloadConsent = true
-    state.$settings.withLock { $0.profiles.active = .accurate }
+    state.$settings.withLock {
+      $0.profiles.active = .custom
+      $0.profiles.custom = CustomProfileSettings(
+        engine: .scribe, speech: nil, cleanupEnabled: true,
+        endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
+        model: "gemini-4-hydrogen", boostsVocabulary: true,
+      )
+    }
     state.storedKeys = []
     let verified = TestBox<(CleanupConfiguration, String?)?>(nil)
     let engineChecked = TestBox<(HostedASREngine.Configuration, String)?>(nil)
     let store = TestStore(initialState: state) {
       OnboardingFeature()
     } withDependencies: {
-      $0.keychain.store = { key, slot in stored.value[slot] = key }
+      $0.keychain.store = { key, credential in stored.value[credential] = key }
       $0.keychain.read = { stored.value[$0] }
       $0.asrEngine.verifyHosted = { engine, key in
         #expect(stored.value.isEmpty, "Nothing is stored before the engine key is proven")
@@ -820,8 +824,8 @@ struct OnboardingStepDerivationTests {
         return .verified
       }
     }
-    let elevenLabs = CredentialSlot(profile: .accurate, provider: .elevenlabs)
-    let google = CredentialSlot(profile: .accurate, provider: .google)
+    let elevenLabs = Credential(.elevenlabs)
+    let google = Credential(.google)
     #expect(store.state.step == .keys)
 
     await store
@@ -853,7 +857,7 @@ struct OnboardingStepDerivationTests {
     state.isShowingWelcome = false
     state.snapshot.hasModelDownloadConsent = true
     state.storedKeys = []
-    let haiku = CredentialSlot(profile: .everyday, provider: .google)
+    let google = Credential(.google)
     let store = TestStore(initialState: state) {
       OnboardingFeature()
     } withDependencies: {
@@ -861,16 +865,16 @@ struct OnboardingStepDerivationTests {
       $0.cleanup.verify = { _, _ in .failed(.httpStatus(code: 401, message: nil)) }
     }
 
-    await store.send(.keyEdited(haiku, "sk-ant-wrong")) { $0.keyDrafts[haiku] = "sk-ant-wrong" }
+    await store.send(.keyEdited(google, "sk-ant-wrong")) { $0.keyDrafts[google] = "sk-ant-wrong" }
     await store.send(.keysContinueTapped) { $0.isCheckingKeys = true }
-    await store.receive(.keysCheckFailed(haiku, "Invalid Google key.")) {
+    await store.receive(.keysCheckFailed(google, "Invalid Google key.")) {
       $0.isCheckingKeys = false
-      $0.keyFailure = .init(slot: haiku, message: "Invalid Google key.")
+      $0.keyFailure = .init(credential: google, message: "Invalid Google key.")
     }
     #expect(store.state.step == .keys)
     #expect(store.state.canContinueFromKeys)
-    await store.send(.keyEdited(haiku, "replacement")) {
-      $0.keyDrafts[haiku] = "replacement"
+    await store.send(.keyEdited(google, "replacement")) {
+      $0.keyDrafts[google] = "replacement"
       $0.keyFailure = nil
     }
   }
@@ -879,10 +883,17 @@ struct OnboardingStepDerivationTests {
     var state = welcomeState()
     state.isShowingWelcome = false
     state.snapshot.hasModelDownloadConsent = true
-    state.$settings.withLock { $0.profiles.active = .accurate }
+    state.$settings.withLock {
+      $0.profiles.active = .custom
+      $0.profiles.custom = CustomProfileSettings(
+        engine: .scribe, speech: nil, cleanupEnabled: true,
+        endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
+        model: "gemini-4-hydrogen", boostsVocabulary: true,
+      )
+    }
     state.storedKeys = []
-    let elevenLabs = CredentialSlot(profile: .accurate, provider: .elevenlabs)
-    let google = CredentialSlot(profile: .accurate, provider: .google)
+    let elevenLabs = Credential(.elevenlabs)
+    let google = Credential(.google)
     let store = TestStore(initialState: state) {
       OnboardingFeature()
     } withDependencies: {
@@ -895,11 +906,11 @@ struct OnboardingStepDerivationTests {
     await store.send(.keysContinueTapped) { $0.isCheckingKeys = true }
     await store.receive(.keysCheckFailed(elevenLabs, "Invalid ElevenLabs key.")) {
       $0.isCheckingKeys = false
-      $0.keyFailure = .init(slot: elevenLabs, message: "Invalid ElevenLabs key.")
+      $0.keyFailure = .init(credential: elevenLabs, message: "Invalid ElevenLabs key.")
     }
     #expect(store.state.step == .keys)
     await store.send(.keyEdited(google, "other-key")) { $0.keyDrafts[google] = "other-key" }
-    #expect(store.state.keyFailure?.slot == elevenLabs)
+    #expect(store.state.keyFailure?.credential == elevenLabs)
   }
 
   @Test func `the way past a factory key is Custom with no cleanup`() async {

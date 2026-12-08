@@ -4,6 +4,9 @@
 
 ### Changed
 
+- Most accurate now transcribes locally with Cohere Transcribe 2 instead of sending audio to ElevenLabs Scribe v2. No factory profile sends audio off the Mac; existing Most accurate users with an ElevenLabs key can switch to Cohere or keep Scribe under Custom.
+- Custom profiles can choose between Parakeet TDT v2, Cohere Transcribe 2, and ElevenLabs Scribe v2.
+- API keys are now stored once per service in Settings → Models and shared across every profile that uses that service.
 - Scaled the menu bar icon up to fill the menu bar height more cleanly.
 
 ### Fixed

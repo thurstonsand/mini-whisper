@@ -107,11 +107,12 @@ struct LibraryDeletionTests {
     var states = library.states().makeAsyncIterator()
 
     #expect(await states.next() == [
-      .gate: .installed(bytes: 3), .parakeet: .installed(bytes: 12), .s1Mini: .missing,
+      .gate: .installed(bytes: 3), .parakeet: .installed(bytes: 12), .cohere: .missing,
+      .s1Mini: .missing,
     ])
     try await library.delete(.gate)
     #expect(await states.next() == [
-      .gate: .missing, .parakeet: .installed(bytes: 12), .s1Mini: .missing,
+      .gate: .missing, .parakeet: .installed(bytes: 12), .cohere: .missing, .s1Mini: .missing,
     ])
   }
 }

@@ -121,30 +121,41 @@ final class ModelsUITests: MiniWhisperUITestCase, SurfaceTagged {
     recordScreenshot("models-states", screenshot: app.screenshot())
   }
 
-  @MainActor func testMissingKeyOpensItsProfileFieldAndRepairClearsTheProblem() {
+  @MainActor func testServiceKeySheetVerifiesSavesAndRemovesKeysInModels() {
     assertLaws(on: "settings-models-key-missing", [
-      Law("Only the speech leg is broken") { app in
-        let key = app.buttons["miniwhisper.models.component.scribe.key"]
-        try require(key.awaitHittable())
-        XCTAssertFalse(app.buttons["miniwhisper.models.component.endpoint.accurate.key"].exists)
+      Law("An invalid key is rejected inside the Models key sheet") { app in
+        let add = app.buttons["miniwhisper.models.service.elevenlabs.key"]
+        try require(add.awaitHittable(timeout: 5))
         self.recordScreenshot("models-key-missing", screenshot: app.screenshot())
-        key.click()
-        self.assertKeyboardFocus(on: app.textFields["miniwhisper.profiles.engineKey.field"])
+        add.click()
+        let field = app.secureTextFields["miniwhisper.key-editor.field"]
+        try require(field.awaitExistence(timeout: 2))
+        self.assertKeyboardFocus(on: field)
+        field.typeText("sk_rejected_key")
+        app.buttons["miniwhisper.key-editor.save"].click()
+        self.assertValue("Invalid key.", of: app.staticTexts["miniwhisper.key-editor.failure"])
+        XCTAssertTrue(field.exists)
       },
-      Law("Saving the key repairs the chain on return") { app in
-        app.textFields["miniwhisper.profiles.engineKey.field"].typeText("sk-speech-scene")
-        app.buttons["miniwhisper.profiles.save"].click()
+      Law("A valid key saves and displays its masked prefix in Models") { app in
+        let field = app.secureTextFields["miniwhisper.key-editor.field"]
+        field.click()
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText("sk_speech_scene")
+        app.buttons["miniwhisper.key-editor.save"].click()
+        try require(field.awaitNonExistence(timeout: 2))
         self.assertValue(
-          "sk-spe••••••••••••",
-          of: app.staticTexts["miniwhisper.profiles.engineKey.value"],
+          "sk_spe••••••••••••",
+          of: app.staticTexts["miniwhisper.models.service.elevenlabs.value"],
         )
-        app.staticTexts["miniwhisper.settings.sidebar.models"].click()
-        try require(app.descendants(matching: .any)["miniwhisper.models.card.accurate"]
-          .awaitExistence())
-        XCTAssertTrue(app.buttons["miniwhisper.models.component.scribe.key"].awaitNonExistence())
         self.recordScreenshot("models-key-repaired", screenshot: app.screenshot())
-        app.buttons["miniwhisper.models.component.endpoint.everyday.key"].click()
-        self.assertKeyboardFocus(on: app.textFields["miniwhisper.profiles.apiKey.field"])
+      },
+      Law("Removing a key clears it from Models") { app in
+        app.buttons["miniwhisper.models.service.elevenlabs.key"].click()
+        let remove = app.buttons["miniwhisper.key-editor.remove"]
+        try require(remove.awaitHittable(timeout: 2))
+        remove.click()
+        try require(remove.awaitNonExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["miniwhisper.models.service.elevenlabs.value"].exists)
       },
     ])
   }

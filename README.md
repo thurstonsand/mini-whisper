@@ -27,7 +27,7 @@ If automatic paste is unavailable, MiniWhisper leaves the transcript on the clip
 
 Settings are stored at `~/Library/Application Support/MiniWhisper/settings.json`. The file controls the shortcuts, microphone, sound theme, and history retention.
 
-In Profiles, **Advanced** reveals each connection inline. Stored overrides stay visible. Most accurate’s speech connection accepts a full ElevenLabs-compatible speech-to-text URL and model ID; Save checks them before keeping the change. Other speech endpoints are checked with one second of generated silence, which the provider may charge for. Custom’s speech recognition stays on this Mac.
+In Profiles, **Advanced** reveals each connection inline, and stored overrides stay visible. API keys are stored once per service in **Models** and shared by every profile that uses that service. No factory profile sends audio off the Mac; Custom can select Parakeet TDT v2, Cohere Transcribe 2, or ElevenLabs Scribe v2. Under Custom on Scribe, Advanced reveals the speech connection, which accepts a full ElevenLabs-compatible speech-to-text URL and model ID; Save checks other speech endpoints with one second of generated silence, which the provider may charge for.
 
 ## Building from source
 
@@ -46,6 +46,8 @@ mise run test # run the test suite
 MiniWhisper downloads and uses [NVIDIA Parakeet TDT 0.6B v2](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2) for speech recognition. NVIDIA licenses the model weights under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The model is downloaded at first run and is not redistributed in the MiniWhisper app bundle.
 
 Transcription is integrated through [FluidAudio](https://github.com/FluidInference/FluidAudio), licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+
+The Most accurate profile downloads and uses [Cohere Transcribe 2.0](https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf) (Q4_K_M GGUF), licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). It is downloaded only when that profile is chosen and is not redistributed in the app bundle. It runs through [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp), licensed under the [MIT License](https://github.com/handy-computer/transcribe.cpp/blob/main/LICENSE).
 
 The Offline profile downloads and uses ["S1-mini" by "Superwhisper"](https://huggingface.co/superwhisper/s1-mini-GGUF) for cleanup, licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) with an additional naming term. It is downloaded only when that profile is chosen and is not redistributed in the app bundle. It runs through [llama.cpp](https://github.com/ggml-org/llama.cpp), licensed under the [MIT License](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE).
 

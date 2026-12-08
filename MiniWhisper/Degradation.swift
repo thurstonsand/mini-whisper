@@ -2,6 +2,7 @@ import AppSettings
 import ASREngine
 import AudioCapture
 import Foundation
+import ModelLibrary
 
 // MARK: - HotkeyTapStatus
 
@@ -49,7 +50,7 @@ struct AppHealth: Equatable {
   var unreadableFiles: Set<StoredFile> = []
   /// Keys an endpoint refused on a real request. Said beside the key, not as a degradation: the
   /// dictation still delivered, just uncleaned.
-  var rejectedKeys: Set<CredentialSlot> = []
+  var rejectedKeys: Set<Credential> = []
 
   var engineReadiness: EngineReadiness {
     get { readinessByEngine[engine] ?? .modelMissing }
@@ -85,7 +86,7 @@ struct AppHealth: Equatable {
     }
     switch engineReadiness {
     case .modelMissing:
-      degradations.append(engine == .parakeet ? .modelMissing : .gateMissing)
+      degradations.append(!engine.isHosted ? .modelMissing : .gateMissing)
     case .failed:
       degradations.append(.modelSetupFailed)
     case .credentialMissing:
@@ -136,7 +137,19 @@ enum Degradation: String, Hashable {
     let reason: String
   }
 
-  var presentation: Presentation {
+  /// The file a degradation is about, when the repair is the user's call on it rather than a fix.
+  var unreadableFile: StoredFile? {
+    switch self {
+    case .settingsFileUnreadable:
+      .settings
+    case .historyFileUnreadable:
+      .history
+    default:
+      nil
+    }
+  }
+
+  func presentation(for engine: SpeechEngine) -> Presentation {
     switch self {
     case .hotkeyTapDead:
       Presentation(
@@ -152,7 +165,9 @@ enum Degradation: String, Hashable {
       )
     case .modelMissing:
       Presentation(
-        title: "Download & Prepare Parakeet v2",
+        title: engine == .parakeet
+          ? "Download & Prepare Parakeet v2"
+          : "Download \(engine.assets.first(where: { $0 != .gate })?.name ?? engine.name)",
         reason: "Required to transcribe speech",
       )
     case .gateMissing:
@@ -179,18 +194,6 @@ enum Degradation: String, Hashable {
       Presentation(
         title: "Review history.json…", reason: "History file couldn’t be read",
       )
-    }
-  }
-
-  /// The file a degradation is about, when the repair is the user's call on it rather than a fix.
-  var unreadableFile: StoredFile? {
-    switch self {
-    case .settingsFileUnreadable:
-      .settings
-    case .historyFileUnreadable:
-      .history
-    default:
-      nil
     }
   }
 }
@@ -237,7 +240,7 @@ extension EngineReadiness {
     case .ready:
       "Ready · \(name)"
     case let .downloading(fraction):
-      "Downloading \(engine == .parakeet ? name : "speech gate") · \(DownloadProgress.percentage(fraction))"
+      "Downloading \(!engine.isHosted ? name : "speech gate") · \(DownloadProgress.percentage(fraction))"
     case .compiling:
       "Compiling \(name)"
     case .prewarming:
@@ -286,6 +289,8 @@ extension SpeechEngine {
     switch self {
     case .parakeet:
       "Parakeet v2"
+    case .cohere:
+      "Cohere Transcribe"
     case .scribe:
       "Scribe v2"
     }

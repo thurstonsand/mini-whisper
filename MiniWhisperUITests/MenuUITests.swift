@@ -235,6 +235,20 @@ final class MenuUITests: MiniWhisperUITestCase, SurfaceTagged {
           isEnabled: true, isActionable: true,
         ),
         contract(
+          .group, "miniwhisper.about.cohere-attribution", "Cohere Transcribe 2",
+        ),
+        contract(
+          .link, "miniwhisper.about.cohere-link", "Open the Cohere Transcribe 2 model page",
+          isEnabled: true, isActionable: true,
+        ),
+        contract(
+          .group, "miniwhisper.about.transcribe-cpp-attribution", "transcribe.cpp",
+        ),
+        contract(
+          .link, "miniwhisper.about.transcribe-cpp-link", "Open the transcribe.cpp project page",
+          isEnabled: true, isActionable: true,
+        ),
+        contract(
           .group, "miniwhisper.about.s1-mini-attribution", "S1-mini by Superwhisper",
         ),
         contract(

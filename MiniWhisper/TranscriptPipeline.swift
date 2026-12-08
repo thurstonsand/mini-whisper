@@ -116,10 +116,9 @@ struct TranscriptPipeline {
       )
       return .keyUnreadable(configuration)
     }
-    // Custom's key is optional: only a configuration that verified is ever stored, so a keyless
-    // one is an endpoint that answered without a key. A factory profile's missing key is the
+    // Non-provider hosts may run locally without a key; a known provider's missing key is the
     // degradation that already stopped this dictation from starting.
-    guard apiKey != nil || credential.provider == .endpoint else {
+    guard apiKey != nil || credential.isKeyOptional else {
       return .nothingToRun
     }
     return .runnable(configuration, apiKey: apiKey)

@@ -4,6 +4,7 @@ import ComposableArchitecture
 import Foundation
 import ModelLibrary
 import OSLog
+import TranscriptCleanup
 
 private let modelsPaneLogger = Logger(
   subsystem: "com.thurstonsand.MiniWhisper", category: "models-pane",
@@ -11,8 +12,9 @@ private let modelsPaneLogger = Logger(
 
 // MARK: - ModelsFeature
 
-/// The Models pane: every profile wired to what it runs on, and the one home for what is on disk.
-/// Nothing is deleted implicitly, so this is the only place a model goes away.
+/// The Models pane: every profile wired to what it runs on, the one home for what is on disk, and
+/// the one home for app-wide service keys. Nothing is deleted implicitly, so this is the only place
+/// a model or a key goes away.
 @Reducer struct ModelsFeature {
   // MARK: Internal
 
@@ -24,16 +26,13 @@ private let modelsPaneLogger = Logger(
   enum Row: Hashable {
     case profile(ProfileID)
     case asset(ModelAsset)
-    case key(Component)
+    case service(Credential)
   }
 
   /// Something a profile's leg runs on: a model on this Mac, or a service off it.
   enum Component: Hashable {
     case asset(ModelAsset)
-    case scribe
-    /// A profile's own endpoint. Each factory profile has its own provider, and Custom has the
-    /// user's.
-    case endpoint(ProfileID)
+    case service(Credential)
   }
 
   enum Leg: Hashable {
@@ -63,17 +62,37 @@ private let modelsPaneLogger = Logger(
     var cursor: Row?
     var previewProfile: ProfileID?
     var isKeyboardPreview = false
-    var storedKeys: Set<CredentialSlot>?
+    /// Key prefixes by service credential. Nil until the Keychain has been read.
+    var storedKeys: [Credential: String]?
+    @Presents var keyEditor: KeyEditorFeature.State?
+
+    /// Services shown under "Off this Mac": every service referenced by a profile, plus any known
+    /// provider that still holds a key in the Keychain.
+    var services: [Credential] {
+      var list: [Credential] = []
+      for profile in settings.profiles.lineup {
+        if let engineCredential = profile.engineCredential, !list.contains(engineCredential) {
+          list.append(engineCredential)
+        }
+        if let credential = profile.endpointLeg?.credential, !list.contains(credential) {
+          list.append(credential)
+        }
+      }
+      if let storedKeys {
+        for provider in CredentialProvider.allCases {
+          let credential = Credential(provider)
+          if storedKeys[credential] != nil, !list.contains(credential) {
+            list.append(credential)
+          }
+        }
+      }
+      return list
+    }
 
     var rows: [Row] {
       ProfileID.allCases.map(Row.profile)
         + ModelAsset.allCases.filter { isDeletable($0) || isDownloadable($0) }.map(Row.asset)
-        + ([Component.scribe] + settings.profiles
-          .lineup
-          .filter { $0.endpointLeg != nil }
-          .map { .endpoint($0.id) })
-        .filter { keyProblem($0) != nil }
-        .map(Row.key)
+        + services.map(Row.service)
     }
 
     var cursorRow: Row {
@@ -89,48 +108,80 @@ private let modelsPaneLogger = Logger(
     }
 
     func keyProblem(_ component: Component) -> String? {
-      let slot: CredentialSlot
-      switch component {
-      case .asset:
+      guard case let .service(credential) = component else {
         return nil
-      case .scribe:
-        slot = CredentialSlot(profile: .accurate, provider: .elevenlabs)
-      case let .endpoint(id):
-        guard let leg = settings.profiles.profile(id).endpointLeg else {
-          return nil
-        }
-        slot = leg.credential
       }
-      if health.rejectedKeys.contains(slot) {
+      return keyProblem(for: credential)
+    }
+
+    func keyProblem(for credential: Credential) -> String? {
+      if health.rejectedKeys.contains(credential) {
         return "Key rejected"
       }
-      if slot.profile == .custom {
+      guard !credential.isKeyOptional, let storedKeys else {
         return nil
       }
-      return storedKeys.map { $0.contains(slot) ? nil : "No key" } ?? nil
+      return storedKeys[credential] == nil ? "No key" : nil
     }
 
     func isBroken(_ component: Component) -> Bool {
-      if case let .asset(asset) = component {
-        return assets[asset]?.isInstalled == false
+      switch component {
+      case let .asset(asset):
+        assets[asset]?.isInstalled == false
+      case let .service(credential):
+        keyProblem(for: credential) != nil
       }
-      return keyProblem(component) != nil
     }
 
     func component(_ leg: Leg, of profile: Profile) -> Component? {
       switch leg {
       case .speech:
-        profile.engine == .scribe ? .scribe : .asset(.parakeet)
+        if let engineCredential = profile.engineCredential {
+          return .service(engineCredential)
+        }
+        return profile.engine.assets.first(where: { $0 != .gate }).map(Component.asset)
       case .cleanup:
         switch profile.cleanup {
         case .none:
-          nil
+          return nil
         case .local:
-          .asset(.s1Mini)
-        case .endpoint:
-          .endpoint(profile.id)
+          return .asset(.s1Mini)
+        case let .endpoint(leg):
+          return leg.credential.map(Component.service)
         }
       }
+    }
+
+    /// Models wired to this service across the lineup, deduplicated in lineup order.
+    func modelsSummary(for credential: Credential) -> String {
+      var names: [String] = []
+      for profile in settings.profiles.lineup {
+        if profile.engineCredential == credential {
+          let name = settings.profiles.custom.speech?.model ?? "Scribe v2"
+          if !names.contains(name) {
+            names.append(name)
+          }
+        }
+        if case let .endpoint(leg) = profile.cleanup, leg.credential == credential,
+           let model = leg.model, !model.isEmpty, !names.contains(model)
+        {
+          names.append(model)
+        }
+      }
+      return names.isEmpty ? "Unused" : names.joined(separator: " · ")
+    }
+
+    func profilesUsing(_ credential: Credential) -> [Profile] {
+      settings.profiles.lineup.filter { $0.credentials.contains(credential) }
+    }
+
+    func makeKeyEditor(for credential: Credential) -> KeyEditorFeature.State {
+      KeyEditorFeature.State(
+        credential: credential,
+        usedBy: profilesUsing(credential).map(\.name),
+        storedPrefix: storedKeys?[credential],
+        verificationTarget: verificationTarget(for: credential),
+      )
     }
 
     /// Who needs the asset, short enough for a row: one profile by name, more by count. The wires
@@ -138,6 +189,8 @@ private let modelsPaneLogger = Logger(
     func users(of asset: ModelAsset) -> String {
       let users = settings.profiles.lineup.filter { $0.assets.contains(asset) }
       switch users.count {
+      case 0:
+        return "Not used by any profile"
       case 1:
         return users[0].name
       case ProfileID.allCases.count:
@@ -167,19 +220,77 @@ private let modelsPaneLogger = Logger(
     func asksBeforeDeleting(_ asset: ModelAsset) -> Bool {
       settings.activeProfile.assets.contains(asset)
     }
+
+    // MARK: Private
+
+    private func verificationTarget(
+      for credential: Credential,
+    ) -> KeyEditorFeature.VerificationTarget? {
+      if credential.provider == .elevenlabs
+        || settings.profiles.lineup.contains(where: { $0.engineCredential == credential })
+      {
+        return .hostedSpeech(settings.profiles.scribeConfiguration)
+      }
+      for profile in settings.profiles.lineup {
+        if let leg = profile.endpointLeg, leg.credential == credential,
+           let endpoint = leg.endpoint, let model = leg.model, !model.isEmpty
+        {
+          return .cleanup(
+            CleanupConfiguration(
+              endpoint: endpoint, model: model, reasoningEffort: .modelDecides,
+              timeout: CleanupConfiguration.verificationTimeout, additionalInstructions: "",
+            ),
+          )
+        }
+      }
+      switch credential.provider {
+      case .google:
+        guard let factory = settings.profiles.profile(.everyday).factory else {
+          return nil
+        }
+        return .cleanup(
+          CleanupConfiguration(
+            endpoint: factory.endpoint, model: factory.model, reasoningEffort: .modelDecides,
+            timeout: CleanupConfiguration.verificationTimeout, additionalInstructions: "",
+          ),
+        )
+      case .cerebras:
+        guard let factory = settings.profiles.profile(.cerebras).factory else {
+          return nil
+        }
+        return .cleanup(
+          CleanupConfiguration(
+            endpoint: factory.endpoint, model: factory.model, reasoningEffort: .modelDecides,
+            timeout: CleanupConfiguration.verificationTimeout, additionalInstructions: "",
+          ),
+        )
+      case .anthropic:
+        return .cleanup(
+          CleanupConfiguration(
+            endpoint: HaikuRetirement.endpoint, model: HaikuRetirement.model,
+            reasoningEffort: .modelDecides, timeout: CleanupConfiguration.verificationTimeout,
+            additionalInstructions: "",
+          ),
+        )
+      case .elevenlabs,
+           nil:
+        return nil
+      }
+    }
   }
 
   enum Action: Equatable {
     case task
     case paneDisappeared
     case assetsUpdated([ModelAsset: AssetState])
-    case storedKeysRead(Set<CredentialSlot>)
+    case storedKeysRead([Credential: String])
     case cursorHovered(Row)
     case pointerExited
     case previewCleared
     case rowMoved(CursorMovement)
     case pressRequested
-    case keyTapped(Component)
+    case editKeyTapped(Credential)
+    case keyEditor(PresentationAction<KeyEditorFeature.Action>)
     case deleteTapped(ModelAsset)
     case downloadTapped(ModelAsset)
     case deletionConfirmed
@@ -195,6 +306,8 @@ private let modelsPaneLogger = Logger(
       case deleteAsset(ModelAsset)
       /// The app owns downloads too: one the active engine needs is its repair, not the pane's.
       case downloadAsset(ModelAsset)
+      /// A service key was saved or removed, so the app re-evaluates cleanup and hosted engines.
+      case keysChanged(Set<Credential>)
     }
   }
 
@@ -205,21 +318,24 @@ private let modelsPaneLogger = Logger(
     Reduce { state, action in
       switch action {
       case .task:
-        let slots = Set(state.settings.profiles.lineup.flatMap {
+        var credentials = Set(state.settings.profiles.lineup.flatMap {
           [$0.engineCredential, $0.endpointLeg?.credential].compactMap(\.self)
         })
+        for provider in CredentialProvider.allCases {
+          credentials.insert(Credential(provider))
+        }
         let assets = Effect<Action>.run { send in
           for await states in modelLibrary.states() {
             await send(.assetsUpdated(states))
           }
         }
         .cancellable(id: CancelID.assets, cancelInFlight: true)
-        return .merge(assets, .run { send in
-          var stored: Set<CredentialSlot> = []
-          for slot in slots {
+        return .merge(assets, .run { [credentials] send in
+          var stored: [Credential: String] = [:]
+          for credential in credentials {
             do {
-              if try keychain.read(slot) != nil {
-                stored.insert(slot)
+              if let secret = try keychain.read(credential) {
+                stored[credential] = KeyMask.prefix(of: secret)
               }
             } catch {
               modelsPaneLogger
@@ -237,6 +353,9 @@ private let modelsPaneLogger = Logger(
         return .none
       case let .storedKeysRead(keys):
         state.storedKeys = keys
+        if let credential = state.keyEditor?.credential {
+          state.keyEditor?.storedPrefix = keys[credential]
+        }
         return .none
       case let .cursorHovered(row):
         guard state.rows.contains(row) else {
@@ -266,11 +385,34 @@ private let modelsPaneLogger = Logger(
         switch state.cursorRow {
         case .profile:
           return .none
-        case let .key(component):
-          return .send(.keyTapped(component))
+        case let .service(credential):
+          return .send(.editKeyTapped(credential))
         case let .asset(asset):
           return .send(state.isDownloadable(asset) ? .downloadTapped(asset) : .deleteTapped(asset))
         }
+      case let .editKeyTapped(credential):
+        state.cursor = .service(credential)
+        state.keyEditor = state.makeKeyEditor(for: credential)
+        return .none
+      case let .keyEditor(.presented(.delegate(.saved(credential, prefix)))):
+        var stored = state.storedKeys ?? [:]
+        stored[credential] = prefix
+        state.storedKeys = stored
+        state.keyEditor = nil
+        state.$health.withLock { _ = $0.rejectedKeys.remove(credential) }
+        return .send(.delegate(.keysChanged([credential])))
+      case let .keyEditor(.presented(.delegate(.removed(credential)))):
+        var stored = state.storedKeys ?? [:]
+        stored[credential] = nil
+        state.storedKeys = stored
+        state.keyEditor = nil
+        state.$health.withLock { _ = $0.rejectedKeys.remove(credential) }
+        return .send(.delegate(.keysChanged([credential])))
+      case .keyEditor(.presented(.delegate(.cancelled))):
+        state.keyEditor = nil
+        return .none
+      case .keyEditor:
+        return .none
       case let .downloadTapped(asset):
         state.assetFailure = nil
         return .send(.delegate(.downloadAsset(asset)))
@@ -298,10 +440,12 @@ private let modelsPaneLogger = Logger(
         modelsPaneLogger.error("Model deletion failed: \(message, privacy: .public)")
         state.assetFailure = "Couldn’t delete the model."
         return .none
-      case .keyTapped,
-           .delegate:
+      case .delegate:
         return .none
       }
+    }
+    .ifLet(\.$keyEditor, action: \.keyEditor) {
+      KeyEditorFeature()
     }
   }
 

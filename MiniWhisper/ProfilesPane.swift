@@ -59,46 +59,57 @@ struct ProfilesPane: View {
     )
     // Asked once the Keychain has been read, so the question does not change under the reader.
     .alert(
-      "Everyday now cleans up with Gemini",
+      retirementTitle,
       isPresented: Binding(
         get: {
-          store.selection == .profiles && haikuRetirement != nil && profiles.storedKeys != nil
+          store.selection == .profiles && retirement != nil && profiles.storedKeys != nil
         },
         set: { _ in },
       ),
-    ) {
-      Button(hasGoogleKey ? "Switch to Gemini" : "Add a Google Key") {
-        store.send(.profiles(.haikuRetirementAnswered(keepsHaiku: false)))
+      presenting: retirement,
+    ) { retired in
+      switch retired {
+      case .haiku:
+        Button(hasGoogleKey ? "Switch to Gemini" : "Add a Google Key") {
+          store.send(.profiles(.retirementAnswered(.acceptHydrogen)))
+        }
+        .keyboardShortcut(.defaultAction)
+        Button("Keep Claude Haiku") {
+          store.send(.profiles(.retirementAnswered(.keepHaiku)))
+        }
+      case .scribe:
+        Button("Download Cohere Transcribe 2") {
+          store.send(.profiles(.retirementAnswered(.acceptCohere)))
+        }
+        .keyboardShortcut(.defaultAction)
+        Button("Keep ElevenLabs Scribe") {
+          store.send(.profiles(.retirementAnswered(.keepScribe)))
+        }
       }
-      .keyboardShortcut(.defaultAction)
-      Button("Keep Claude Haiku") {
-        store.send(.profiles(.haikuRetirementAnswered(keepsHaiku: true)))
-      }
-    } message: {
-      Text(haikuRetirementMessage)
+    } message: { retired in
+      Text(retirementMessage(for: retired))
     }
   }
 
   // MARK: Private
 
-  private var haikuRetirement: HaikuRetirement? {
-    profiles.settings.profiles.haikuRetirement
+  private var retirement: ProfileRetirement? {
+    profiles.settings.profiles.retirement
   }
 
-  /// Everyday's own, or one Most accurate has that switching would reuse.
   private var hasGoogleKey: Bool {
-    [ProfileID.everyday, .accurate].contains {
-      profiles.storedKeys?[CredentialSlot(profile: $0, provider: .google)] != nil
-    }
+    profiles.storedKeys?[Credential(.google)] != nil
   }
 
-  private var haikuRetirementMessage: String {
-    let needs = hasGoogleKey ? "" : " It needs a Google key to switch, but"
-    let keep = hasGoogleKey ? " You can" : ""
-    let replaces = profiles.settings.profiles.custom == .defaults
-      ? "" : " It replaces what Custom has now."
-    return "Gemini 4 Hydrogen makes fewer mistakes than Claude Haiku.\(needs)\(keep) keep using "
-      + "Haiku by migrating to a Custom profile.\(replaces)"
+  private var retirementTitle: String {
+    switch retirement {
+    case .haiku:
+      "Everyday now cleans up with Gemini"
+    case .scribe:
+      "Most accurate now runs on this Mac"
+    case nil:
+      ""
+    }
   }
 
   private var profiles: ProfilesFeature.State {
@@ -112,24 +123,35 @@ struct ProfilesPane: View {
   @ViewBuilder private var speechRows: some View {
     LabeledContent("Engine") {
       HStack {
-        Text(profile.engine.name)
+        if profile.isCustom {
+          SettingsPopUpButton(
+            options: SpeechEngine.allCases.map { .init(value: $0, title: $0.name) },
+            selection: profile.engine,
+            activation: profiles.engineActivation,
+            isRinged: store.showsProfilesRing(.engine, target: .engine),
+            onSelection: { store.send(.profiles(.customEngineSelected($0))) },
+          )
+          .fixedSize()
+          .disabled(profiles.isRecording)
+          .accessibilityIdentifier(AccessibilityID.profilesEnginePicker)
+          .accessibilityLabel("Engine")
+        } else {
+          Text(profile.engine.name)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier(AccessibilityID.profilesEngine)
+        }
         ForEach(profile.engine.assets, id: \.self) { asset in
           ProfileAssetControl(store: store, asset: asset, row: .engine)
         }
       }
     }
-    .accessibilityIdentifier(AccessibilityID.profilesEngine)
     .modifier(ProfilesFormRow(store: store, row: .engine))
-    if let slot = profiles.engineCredential {
-      if let editor = profiles.editor {
-        KeyFieldRow(
-          store: store, editor: editor, field: .engineKey, row: .engineKey, slot: slot,
-          text: editor.engineKeyText,
-        ) { store.send(.profiles(.engineKeyEdited($0))) }
-          .disabled(editor.isChecking)
-      } else {
-        StoredKeyRow(store: store, slot: slot, field: .engineKey)
-      }
+    if let credential = profiles.engineCredential {
+      StoredKeyRow(
+        store: store, credential: credential, row: .engineKey, target: .engineKey,
+        valueID: AccessibilityID.profilesEngineKeyValue,
+        buttonID: AccessibilityID.profilesEngineKeyEdit,
+      )
       if profiles.showsSpeechConnection {
         SpeechConnectionRows(store: store)
         Text(
@@ -141,7 +163,7 @@ struct ProfilesPane: View {
         AdvancedRow(store: store, speech: true)
       }
     }
-    if profile.isCustom {
+    if profile.isCustom, profile.engine.supportsBoost {
       BoostsVocabularyRow(store: store)
     }
   }
@@ -172,6 +194,22 @@ struct ProfilesPane: View {
     if profiles.showsReasoning, let leg = profile.endpointLeg {
       ReasoningRow(store: store, leg: leg)
       ExpandedContextRow(store: store)
+    }
+  }
+
+  private func retirementMessage(for retired: ProfileRetirement) -> String {
+    let replaces = profiles.settings.profiles.custom == .defaults
+      ? "" : " It replaces what Custom has now."
+    switch retired {
+    case .haiku:
+      let needs = hasGoogleKey ? "" : " It needs a Google key to switch, but"
+      let keep = hasGoogleKey ? " You can" : ""
+      return "Gemini 4 Hydrogen makes fewer mistakes than Claude Haiku.\(needs)\(keep) keep using "
+        + "Haiku by migrating to a Custom profile.\(replaces)"
+    case .scribe:
+      return "Cohere Transcribe 2 makes about as few mistakes as Scribe, is faster, and keeps "
+        + "your audio on this Mac. It’s a 1.4 GB download. You can keep using Scribe by moving it "
+        + "to Custom.\(replaces)"
     }
   }
 }
@@ -273,8 +311,12 @@ private struct RestingRows: View {
 
   var body: some View {
     if let leg = store.profiles.profile.endpointLeg {
-      if !store.profiles.profile.isCustom {
-        StoredKeyRow(store: store, slot: leg.credential, field: .apiKey)
+      if !store.profiles.profile.isCustom, let credential = leg.credential {
+        StoredKeyRow(
+          store: store, credential: credential, row: .apiKey, target: .apiKey,
+          valueID: AccessibilityID.profilesApiKeyValue,
+          buttonID: AccessibilityID.profilesApiKeyEdit,
+        )
       }
       ConnectionRows(store: store) {
         ValueRow(
@@ -282,8 +324,12 @@ private struct RestingRows: View {
           value: EndpointAddress.display(leg.endpoint), edit: "Edit",
           isOverridden: store.profiles.profile.isEndpointOverridden,
         )
-        if store.profiles.profile.isCustom {
-          StoredKeyRow(store: store, slot: leg.credential, field: .apiKey)
+        if store.profiles.profile.isCustom, let credential = leg.credential {
+          StoredKeyRow(
+            store: store, credential: credential, row: .apiKey, target: .apiKey,
+            valueID: AccessibilityID.profilesApiKeyValue,
+            buttonID: AccessibilityID.profilesApiKeyEdit,
+          )
         }
         ValueRow(
           store: store, field: .model, label: "Model", value: leg.model ?? "", edit: "Edit",
@@ -358,11 +404,11 @@ private struct SpeechConnectionRows: View {
       ValueRow(store: store, field: .engineEndpoint, label: "Speech URL",
                value: store.profiles.settings.profiles.scribeConfiguration.endpoint.absoluteString,
                edit: "Edit",
-               isOverridden: store.profiles.settings.profiles.scribeOverride?.endpoint != nil)
+               isOverridden: store.profiles.settings.profiles.custom.speech?.endpoint != nil)
       ValueRow(store: store, field: .engineModel, label: "Speech model",
                value: store.profiles.settings.profiles.scribeConfiguration.model,
                edit: "Edit",
-               isOverridden: store.profiles.settings.profiles.scribeOverride?.model != nil)
+               isOverridden: store.profiles.settings.profiles.custom.speech?.model != nil)
     }
   }
 
@@ -391,33 +437,60 @@ private struct SpeechConnectionRows: View {
 
 // MARK: - StoredKeyRow
 
+/// Read-only key summary pointing to Models, where app-wide service keys are edited.
 private struct StoredKeyRow: View {
   // MARK: Internal
 
   let store: StoreOf<SettingsWindowFeature>
-  let slot: CredentialSlot
-  let field: ProfilesFeature.Field
+  let credential: Credential
+  let row: ProfilesFeature.Row
+  let target: ProfilesFeature.Target
+  let valueID: String
+  let buttonID: String
 
   var body: some View {
-    ValueRow(
-      store: store, field: field, label: keyLabel(slot), value: value,
-      edit: store.profiles.storedKeys?[slot] == nil ? "Add" : "Replace", isOverridden: false,
-    )
-    if store.profiles.health.rejectedKeys.contains(slot) {
-      Text("\(slot.provider.displayName) rejected this key.")
+    let label = keyLabel(credential)
+    let isStored = store.profiles.storedKeys?[credential] != nil
+    let isRejected = store.profiles.health.rejectedKeys.contains(credential)
+    let isMissingRequired = !credential.isKeyOptional && store.profiles
+      .storedKeys != nil && !isStored
+    let isProblem = isRejected || isMissingRequired
+    let actionTitle = isStored ? "Edit in Models…" : "Add in Models…"
+    LabeledContent(label) {
+      HStack(spacing: 8) {
+        if isProblem {
+          Image(systemName: "exclamationmark.triangle.fill")
+            .foregroundStyle(.orange)
+            .accessibilityHidden(true)
+        }
+        SemanticText(value, identifier: valueID, label: label)
+          .foregroundStyle(isProblem ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+          .lineLimit(1)
+          .truncationMode(.middle)
+        Button(actionTitle) {
+          store.send(.profiles(.keyTapped(credential)))
+        }
+        .focusRing(store.showsProfilesRing(row, target: target))
+        .accessibilityIdentifier(buttonID)
+        .accessibilityLabel("\(actionTitle) \(label)")
+      }
+    }
+    .modifier(ProfilesFormRow(store: store, row: row))
+    if isRejected {
+      Text("\(credential.displayName) rejected this key.")
         .font(.callout)
         .foregroundStyle(.secondary)
-        .accessibilityIdentifier("miniwhisper.profiles.key-rejection")
+        .accessibilityIdentifier(AccessibilityID.profilesKeyRejection)
     }
   }
 
   // MARK: Private
 
   private var value: String {
-    guard let prefix = store.profiles.storedKeys?[slot] else {
+    guard let prefix = store.profiles.storedKeys?[credential] else {
       return store.profiles.storedKeys == nil ? "" : "None"
     }
-    return prefix + String(repeating: "•", count: 12)
+    return KeyMask.masked(prefix)
   }
 }
 
@@ -426,8 +499,6 @@ private struct StoredKeyRow: View {
 /// A saved value, the button that changes it, and, only while it differs from the factory's, the
 /// icon that puts it back. The icon sits after the button so Edit never moves.
 private struct ValueRow: View {
-  // MARK: Internal
-
   let store: StoreOf<SettingsWindowFeature>
   let field: ProfilesFeature.Field
   let label: String
@@ -439,13 +510,8 @@ private struct ValueRow: View {
     let row = store.profiles.row(for: field)
     LabeledContent(label) {
       HStack(spacing: 8) {
-        if isProblem {
-          Image(systemName: "exclamationmark.triangle.fill")
-            .foregroundStyle(.orange)
-            .accessibilityHidden(true)
-        }
         SemanticText(value, identifier: AccessibilityID.profilesValue(field), label: label)
-          .foregroundStyle(isProblem ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+          .foregroundStyle(.secondary)
           .lineLimit(1)
           .truncationMode(.middle)
         Button(edit) { store.send(.profiles(.editTapped(field))) }
@@ -467,14 +533,6 @@ private struct ValueRow: View {
       }
     }
     .modifier(ProfilesFormRow(store: store, row: row))
-  }
-
-  // MARK: Private
-
-  /// A key the endpoint refused reads invalid where it is stored, as well as in the picker.
-  private var isProblem: Bool {
-    field == .apiKey && store.profiles.credential.map(store.profiles.health.rejectedKeys.contains)
-      == true
   }
 }
 
@@ -508,8 +566,12 @@ private struct EditorRows: View {
 
   var body: some View {
     Group {
-      if !store.profiles.profile.isCustom {
-        key
+      if !store.profiles.profile.isCustom, let credential = store.profiles.credential {
+        StoredKeyRow(
+          store: store, credential: credential, row: .apiKey, target: .apiKey,
+          valueID: "miniwhisper.profiles.apiKey.value",
+          buttonID: "miniwhisper.profiles.apiKey.edit",
+        )
       }
       ConnectionRows(store: store) {
         LabeledContent("Address") {
@@ -526,9 +588,6 @@ private struct EditorRows: View {
           }
         }
         .modifier(ProfilesFormRow(store: store, row: .endpoint))
-        if store.profiles.profile.isCustom {
-          key
-        }
         ModelRow(store: store, editor: editor)
         if editor.modelChoice == .custom {
           LabeledContent("Model ID") {
@@ -554,57 +613,8 @@ private struct EditorRows: View {
 
   // MARK: Private
 
-  @ViewBuilder private var key: some View {
-    if let slot = store.profiles.credential {
-      KeyFieldRow(
-        store: store, editor: editor, field: .apiKey, row: .apiKey, slot: slot,
-        text: editor.keyText,
-      ) { store.send(.profiles(.keyEdited($0))) }
-    }
-  }
-
   private func focus(_ field: ProfilesFeature.Field) -> ProfilesTextField.Focus {
     .init(request: editor.focusRequest, isRequested: editor.focus == field)
-  }
-}
-
-// MARK: - KeyFieldRow
-
-/// A key is typed fresh rather than edited in place, because a half-edited secret is a secret that
-/// no longer works. Left empty, the stored key stays.
-private struct KeyFieldRow: View {
-  let store: StoreOf<SettingsWindowFeature>
-  let editor: ProfilesFeature.Editor
-  let field: ProfilesFeature.Field
-  let row: ProfilesFeature.Row
-  let slot: CredentialSlot
-  let text: String
-  let onChange: (String) -> Void
-
-  var body: some View {
-    let stored = store.profiles.storedKeys?[slot]
-    LabeledContent {
-      VStack(alignment: .leading, spacing: 4) {
-        ProfilesTextField(
-          value: text,
-          prompt: stored.map { $0 + String(repeating: "•", count: 12) } ?? slot.provider.keyPrompt,
-          identifier: AccessibilityID.profilesField(field), label: keyLabel(slot),
-          focus: .init(request: editor.focusRequest, isRequested: editor.focus == field),
-          isRinged: store.showsProfilesRing(row, target: .field(field)),
-          onChange: onChange,
-          onFocusChange: { store.send(.profiles(.fieldFocusChanged(row, $0))) },
-        )
-        FailureLine(editor: editor, field: field)
-      }
-    } label: {
-      Text(keyLabel(slot))
-      if stored != nil {
-        Text("Leave empty to keep")
-      } else if slot.provider == .endpoint {
-        Text("Optional")
-      }
-    }
-    .modifier(ProfilesFormRow(store: store, row: row))
   }
 }
 
@@ -754,6 +764,7 @@ private struct BoostsVocabularyRow: View {
 
   var body: some View {
     let custom = store.profiles.settings.profiles.custom
+    let isScribe = store.profiles.profile.engine == .scribe
     LabeledContent {
       SettingsSwitch(
         isOn: custom.boostsVocabulary, label: "Boost vocabulary",
@@ -763,12 +774,18 @@ private struct BoostsVocabularyRow: View {
       .focusRing(store.showsProfilesRing(.boostsVocabulary, target: .boostsVocabulary))
     } label: {
       Text("Boost vocabulary")
-      if custom.boostsVocabulary, store.profiles.profile.cleanup != .none {
+      if !isScribe, custom.boostsVocabulary, store.profiles.profile.cleanup != .none {
         Label(
           "Cleanup usually handles your dictionary better without this.",
           systemImage: "exclamationmark.triangle",
         )
         .accessibilityIdentifier(AccessibilityID.profilesBoostWarning)
+      } else {
+        Text(
+          isScribe
+            ? "Sends your dictionary to Scribe as key terms."
+            : "Biases recognition toward your dictionary.",
+        )
       }
     }
     .modifier(ProfilesFormRow(store: store, row: .boostsVocabulary))
@@ -1100,7 +1117,7 @@ private struct ProfilesFormRow: ViewModifier {
   }
 }
 
-/// A factory key is named for who issued it; Custom's is whatever its endpoint calls one.
-private func keyLabel(_ slot: CredentialSlot) -> String {
-  slot.provider == .endpoint ? "API key" : "\(slot.provider.displayName) key"
+/// A known service's key is named for who issued it; a custom host's is "API key".
+private func keyLabel(_ credential: Credential) -> String {
+  credential.provider.map { "\($0.displayName) key" } ?? "API key"
 }

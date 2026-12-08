@@ -13,6 +13,17 @@ private extension String {
   }
 }
 
+private extension Credential {
+  var accessibilitySlug: String {
+    switch service {
+    case let .provider(provider):
+      provider.rawValue
+    case let .host(host):
+      host.accessibilitySlug
+    }
+  }
+}
+
 // MARK: - AccessibilityID
 
 enum AccessibilityID {
@@ -77,6 +88,12 @@ enum AccessibilityID {
   static let profilesPicker = "miniwhisper.profiles.picker"
   static let profilesAdvanced = "miniwhisper.profiles.advanced"
   static let profilesEngine = "miniwhisper.profiles.engine"
+  static let profilesEnginePicker = "miniwhisper.profiles.engine.picker"
+  static let profilesEngineKeyValue = "miniwhisper.profiles.engineKey.value"
+  static let profilesEngineKeyEdit = "miniwhisper.profiles.engineKey.edit"
+  static let profilesApiKeyValue = "miniwhisper.profiles.apiKey.value"
+  static let profilesApiKeyEdit = "miniwhisper.profiles.apiKey.edit"
+  static let profilesKeyRejection = "miniwhisper.profiles.key-rejection"
   static let profilesLocalCleanup = "miniwhisper.profiles.local-cleanup"
   static let profilesEnabled = "miniwhisper.profiles.enabled"
   static let profilesEnabledRing = "miniwhisper.profiles.enabled.ring"
@@ -99,6 +116,12 @@ enum AccessibilityID {
   static let profilesGrantScreenRecording = "miniwhisper.profiles.expanded-context.grant"
   static let profilesEditing = "miniwhisper.profiles.editing"
   static let modelsFailure = "miniwhisper.models.failure"
+  static let keyEditorField = "miniwhisper.key-editor.field"
+  static let keyEditorFailure = "miniwhisper.key-editor.failure"
+  static let keyEditorChecking = "miniwhisper.key-editor.checking"
+  static let keyEditorSave = "miniwhisper.key-editor.save"
+  static let keyEditorCancel = "miniwhisper.key-editor.cancel"
+  static let keyEditorRemove = "miniwhisper.key-editor.remove"
   static let dictionaryAdd = "miniwhisper.dictionary.add"
   static let dictionaryEntryType = "miniwhisper.dictionary.entry-type"
   static let dictionaryText = "miniwhisper.dictionary.text"
@@ -114,6 +137,10 @@ enum AccessibilityID {
   static let aboutModelLink = "miniwhisper.about.model-link"
   static let aboutFluidAudioAttribution = "miniwhisper.about.fluid-audio-attribution"
   static let aboutFluidAudioLink = "miniwhisper.about.fluid-audio-link"
+  static let aboutCohereAttribution = "miniwhisper.about.cohere-attribution"
+  static let aboutCohereLink = "miniwhisper.about.cohere-link"
+  static let aboutTranscribeCppAttribution = "miniwhisper.about.transcribe-cpp-attribution"
+  static let aboutTranscribeCppLink = "miniwhisper.about.transcribe-cpp-link"
   static let aboutS1MiniAttribution = "miniwhisper.about.s1-mini-attribution"
   static let aboutS1MiniLink = "miniwhisper.about.s1-mini-link"
   static let aboutLlamaAttribution = "miniwhisper.about.llama-attribution"
@@ -216,12 +243,12 @@ enum AccessibilityID {
     "miniwhisper.menu.export-metrics.\(detail.rawValue)"
   }
 
-  static func onboardingKeyField(_ provider: CredentialProvider) -> String {
-    "miniwhisper.onboarding.keys.\(provider.rawValue)"
+  static func onboardingKeyField(_ credential: Credential) -> String {
+    "miniwhisper.onboarding.keys.\(credential.accessibilitySlug)"
   }
 
-  static func onboardingKeyLink(_ provider: CredentialProvider) -> String {
-    "miniwhisper.onboarding.keys.\(provider.rawValue).link"
+  static func onboardingKeyLink(_ credential: Credential) -> String {
+    "miniwhisper.onboarding.keys.\(credential.accessibilitySlug).link"
   }
 
   static func onboardingModelPart(_ asset: ModelAsset) -> String {
@@ -261,11 +288,21 @@ enum AccessibilityID {
     switch component {
     case let .asset(asset):
       "miniwhisper.models.component.\(asset.rawValue)"
-    case .scribe:
-      "miniwhisper.models.component.scribe"
-    case let .endpoint(id):
-      "miniwhisper.models.component.endpoint.\(id.rawValue)"
+    case let .service(credential):
+      "miniwhisper.models.component.service.\(credential.accessibilitySlug)"
     }
+  }
+
+  static func modelsServiceKey(_ credential: Credential) -> String {
+    "miniwhisper.models.service.\(credential.accessibilitySlug).key"
+  }
+
+  static func modelsServiceValue(_ credential: Credential) -> String {
+    "miniwhisper.models.service.\(credential.accessibilitySlug).value"
+  }
+
+  static func modelsServiceRejection(_ credential: Credential) -> String {
+    "miniwhisper.models.service.\(credential.accessibilitySlug).rejection"
   }
 
   static func modelsAssetState(_ asset: ModelAsset) -> String {

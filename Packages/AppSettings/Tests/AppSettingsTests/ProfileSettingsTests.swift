@@ -14,7 +14,7 @@ struct ProfileSettingsTests {
     #expect(target.configuration.model == "gemini-4-hydrogen")
     #expect(target.configuration.reasoningEffort == .off)
     #expect(target.configuration.timeout == CleanupConfiguration.defaultTimeout)
-    #expect(target.credential?.account == "profile.everyday.google")
+    #expect(target.credential?.account == "credential.google")
     #expect(MiniWhisperSettings.defaults.activeProfile.engine == .parakeet)
     #expect(!MiniWhisperSettings.defaults.activeProfile.boostsVocabulary)
   }
@@ -72,24 +72,42 @@ struct ProfileSettingsTests {
     #expect(profiles.reasoning.isEmpty)
   }
 
-  /// Two keys in two slots of its own, and only the gate on disk: the profile that hears
-  /// somewhere else needs nothing of Parakeet's.
-  @Test func `most accurate hears through Scribe and cleans through Google`() throws {
+  /// One key for Google cleanup, and Cohere + the gate on disk: no factory profile sends audio
+  /// off this Mac.
+  @Test func `most accurate hears locally through Cohere and cleans through Google`() throws {
     var settings = MiniWhisperSettings.defaults
     settings.profiles.active = .accurate
     let profile = settings.activeProfile
     let target = try #require(settings.cleanupTarget)
 
-    #expect(profile.engine == .scribe)
-    #expect(profile.assets == [.gate])
-    #expect(profile.credentials.map(\.account) == [
-      "profile.accurate.elevenlabs", "profile.accurate.google",
-    ])
+    #expect(profile.engine == .cohere)
+    #expect(profile.engineCredential == nil)
+    #expect(profile.assets == [.gate, .cohere])
+    #expect(profile.credentials.map(\.account) == ["credential.google"])
     #expect(target.configuration.model == "gemini-4-hydrogen")
     #expect(
       target.configuration.endpoint.appending(path: "chat/completions").absoluteString
         == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
     )
+  }
+
+  @Test func `custom engine gates vocabulary boosting while keeping the stored preference`() {
+    var profiles = ProfileSettings.defaults
+    profiles.custom.boostsVocabulary = true
+    profiles.custom.engine = .cohere
+
+    #expect(!profiles.profile(.custom).boostsVocabulary)
+    #expect(profiles.custom.boostsVocabulary)
+    #expect(profiles.profile(.custom).assets == [.gate, .cohere])
+
+    profiles.custom.engine = .scribe
+    #expect(profiles.profile(.custom).boostsVocabulary)
+    #expect(profiles.profile(.custom).engineCredential == Credential(.elevenlabs))
+    #expect(profiles.profile(.custom).assets == [.gate])
+
+    profiles.custom.engine = .parakeet
+    #expect(profiles.profile(.custom).boostsVocabulary)
+    #expect(profiles.profile(.custom).assets == [.gate, .parakeet])
   }
 
   @Test func `offline needs no key, boosts recognition, and cleans on this Mac`() throws {
@@ -223,7 +241,7 @@ struct ProfileSettingsTests {
 
     let target = try #require(settings.cleanupTarget)
     #expect(target.configuration.endpoint == gateway)
-    #expect(target.credential?.account == "profile.custom.endpoint")
+    #expect(target.credential?.account == "credential.gateway.internal")
     #expect(settings.profiles.custom.boostsVocabulary)
   }
 
@@ -254,5 +272,109 @@ struct ProfileSettingsTests {
     profiles.custom.boostsVocabulary = false
 
     #expect(!profiles.profile(.custom).usesVocabulary)
+  }
+
+  @Test func `credentials resolve from endpoint hosts and share across profiles`() throws {
+    let google =
+      try Credential(
+        endpoint: #require(
+          URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
+        ),
+      )
+    let cerebras = try Credential(endpoint: #require(URL(string: "https://API.CEREBRAS.AI/v1")))
+    let anthropic = try Credential(endpoint: #require(URL(string: "https://api.anthropic.com/v1")))
+    let elevenlabs = try Credential(endpoint: #require(URL(string: "https://api.elevenlabs.io/v1")))
+    let customHost =
+      try Credential(endpoint: #require(URL(string: "https://Gateway.Internal:8443/v1")))
+
+    #expect(google == Credential(.google))
+    #expect(google.account == "credential.google")
+    #expect(!google.isKeyOptional)
+    #expect(cerebras == Credential(.cerebras))
+    #expect(cerebras.account == "credential.cerebras")
+    #expect(anthropic == Credential(.anthropic))
+    #expect(anthropic.account == "credential.anthropic")
+    #expect(elevenlabs == Credential(.elevenlabs))
+    #expect(elevenlabs.account == "credential.elevenlabs")
+    #expect(customHost.service == .host("gateway.internal"))
+    #expect(customHost.account == "credential.gateway.internal")
+    #expect(customHost.isKeyOptional)
+
+    var profiles = ProfileSettings.defaults
+    profiles.custom = CustomProfileSettings(
+      cleanupEnabled: true,
+      endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
+      model: "gemini-4-hydrogen", boostsVocabulary: false,
+    )
+    #expect(profiles.profile(.everyday).endpointLeg?.credential == Credential(.google))
+    #expect(profiles.profile(.accurate).endpointLeg?.credential == Credential(.google))
+    #expect(profiles.profile(.custom).endpointLeg?.credential == Credential(.google))
+
+    // Overriding a factory profile onto a gateway moves its credential to that gateway's host.
+    try profiles.setEndpoint(
+      #require(URL(string: "https://aig.thurstons.house/v1")),
+      for: .everyday,
+    )
+    #expect(
+      profiles.profile(.everyday).endpointLeg?.credential
+        == Credential(service: .host("aig.thurstons.house")),
+    )
+  }
+
+  @Test func `legacy scribeOverride on active accurate carries into ScribeRetirement and Custom`(
+  ) throws {
+    let file = Data(#"""
+    {"active": "accurate",
+     "scribeOverride": {"endpoint": "https://gateway.example/el/v1/speech-to-text", "model": "scribe_v1"},
+     "screenContext": {"accurate": "screenshot"}}
+    """#.utf8)
+
+    var profiles = try JSONDecoder().decode(ProfileSettings.self, from: file)
+    #expect(profiles.active == .accurate)
+    #expect(profiles.retirement == nil)
+
+    profiles.noteLegacyAccurateScribe()
+    let roundTripped = try JSONDecoder().decode(
+      ProfileSettings.self, from: JSONEncoder().encode(profiles),
+    )
+    let retired = try #require(roundTripped.scribeRetirement)
+    #expect(retired.speech?.endpoint == URL(string: "https://gateway.example/el/v1/speech-to-text"))
+    #expect(retired.speech?.model == "scribe_v1")
+
+    var keeping = roundTripped
+    keeping.keepScribeInCustom()
+    keeping.active = .custom
+    #expect(keeping.retirement == nil)
+    #expect(keeping.custom.engine == .scribe)
+    #expect(keeping.custom.speech == retired.speech)
+    #expect(keeping.custom.cleanupEnabled)
+    #expect(keeping.custom.endpoint
+      == URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"))
+    #expect(keeping.custom.model == "gemini-4-hydrogen")
+    #expect(keeping.custom.boostsVocabulary)
+    #expect(keeping.profile(.custom).endpointLeg?.reasoningEffort == .off)
+    #expect(keeping.screenContextMode(for: .custom) == .screenshot)
+    #expect(
+      keeping.profile(.custom).engineCredential
+        == Credential(service: .host("gateway.example")),
+    )
+
+    var accepting = roundTripped
+    accepting.acceptCohere()
+    #expect(accepting.retirement == nil)
+    #expect(accepting.active == .accurate)
+    #expect(accepting.custom == .defaults)
+  }
+
+  @Test func `legacy haikuRetirement JSON key still decodes into generalized retirement`() throws {
+    let file = Data(#"""
+    {"active": "everyday",
+     "haikuRetirement": {"endpoint": "https://api.anthropic.com/v1", "model": "claude-haiku-5-5",
+                         "reasoningEffort": "none"}}
+    """#.utf8)
+
+    let profiles = try JSONDecoder().decode(ProfileSettings.self, from: file)
+    #expect(profiles.haikuRetirement?.model == "claude-haiku-5-5")
+    #expect(profiles.haikuRetirement?.reasoningEffort == .off)
   }
 }

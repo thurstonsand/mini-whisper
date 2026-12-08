@@ -8,14 +8,15 @@ import Testing
 struct HostedRequestTests {
   // MARK: Internal
 
-  @Test func `the request carries the corpus fields and one keyterms part per term`() throws {
-    let dictionary = TranscriptionDictionary(
+  @Test func `the request carries the corpus fields and sends keyterms only when boosting is on`(
+  ) throws {
+    let boosted = TranscriptionDictionary(
       vocabulary: ["MiniWhisper", "  TCA ", "", String(repeating: "x", count: 51)],
-      corrections: [], boostsVocabulary: false,
+      corrections: [], boostsVocabulary: true,
     )
     let request = HostedASREngine.request(
       endpoint: HostedASREngine.endpoint, apiKey: "xi-key", wav: Data("RIFF".utf8),
-      dictionary: dictionary,
+      dictionary: boosted,
     )
     let body = try #require(request.httpBody.flatMap { String(data: $0, encoding: .utf8) })
 
@@ -23,9 +24,21 @@ struct HostedRequestTests {
     #expect(request.value(forHTTPHeaderField: "xi-api-key") == "xi-key")
     #expect(parts(named: "model_id", in: body) == ["scribe_v2"])
     #expect(parts(named: "language_code", in: body) == ["eng"])
-    // The sidecar's switch has no say here: keyterms are how this engine hears the dictionary.
     #expect(parts(named: "keyterms", in: body) == ["MiniWhisper", "TCA"])
     #expect(body.contains("filename=\"dictation.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n"))
+
+    let unboosted = TranscriptionDictionary(
+      vocabulary: ["MiniWhisper"], corrections: [], boostsVocabulary: false,
+    )
+    let unboostedBody = try #require(
+      HostedASREngine.request(
+        endpoint: HostedASREngine.endpoint, apiKey: "xi-key", wav: Data("RIFF".utf8),
+        dictionary: unboosted,
+      )
+      .httpBody
+      .flatMap { String(data: $0, encoding: .utf8) },
+    )
+    #expect(parts(named: "keyterms", in: unboostedBody).isEmpty)
   }
 
   @Test func `a key check is the same request without the audio`() throws {
@@ -43,7 +56,7 @@ struct HostedRequestTests {
   @Test func `a list longer than Scribe allows is cut at its limit`() {
     let vocabulary = (0 ..< 1200).map { "term\($0)" }
     let terms = HostedASREngine.keyterms(
-      TranscriptionDictionary(vocabulary: vocabulary, corrections: []),
+      TranscriptionDictionary(vocabulary: vocabulary, corrections: [], boostsVocabulary: true),
     )
     #expect(terms.count == 1000)
     #expect(terms.last == "term999")

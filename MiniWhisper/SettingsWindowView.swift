@@ -260,7 +260,7 @@ struct SettingsWindowView: View {
   /// every key falls through to the editor. Two panes have such a field — History's search and
   /// the Profiles pane's — and the window only ever needs to know that one of them does.
   private var isEditingText: Bool {
-    isHistorySearchFocused || store.profiles.isEditingField
+    isHistorySearchFocused || store.profiles.isEditingField || store.models.keyEditor != nil
   }
 
   private func destinationRow(_ destination: SettingsDestination) -> some View {

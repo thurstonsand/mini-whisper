@@ -52,6 +52,13 @@ public struct PinnedRepository: Hashable, Sendable {
     expectedDirectoryRoots: [], expectedFiles: ["s1-mini-q4_k_m.gguf", "LICENSE", "NOTICE"],
   )
 
+  /// Cohere Transcribe 2.0 (2B), Q4_K_M GGUF for transcribe.cpp.
+  public static let cohereTranscribe2 = PinnedRepository(
+    repository: "handy-computer/cohere-transcribe-2.0-gguf",
+    revision: "c5ee570b152bafdede71a08da15a10526d889209", folder: "cohere-transcribe-2",
+    expectedDirectoryRoots: [], expectedFiles: ["cohere-transcribe-2.0-Q4_K_M.gguf"],
+  )
+
   public let repository: String
   public let revision: String
   /// The directory under `Models/`. These are the single-artifact layout's names, so an install
@@ -83,6 +90,7 @@ public struct PinnedRepository: Hashable, Sendable {
 public enum ModelAsset: String, CaseIterable, Hashable, Sendable {
   case gate
   case parakeet
+  case cohere
   case s1Mini = "s1-mini"
 
   // MARK: Public
@@ -93,6 +101,8 @@ public enum ModelAsset: String, CaseIterable, Hashable, Sendable {
       "Speech gate"
     case .parakeet:
       "Parakeet TDT v2"
+    case .cohere:
+      "Cohere Transcribe 2"
     case .s1Mini:
       "S1-mini"
     }
@@ -104,6 +114,8 @@ public enum ModelAsset: String, CaseIterable, Hashable, Sendable {
       "Silence rejection, run before any engine"
     case .parakeet:
       "The local speech engine and its recognition helper"
+    case .cohere:
+      "The most accurate local speech engine"
     case .s1Mini:
       "The local cleanup model"
     }
@@ -115,6 +127,8 @@ public enum ModelAsset: String, CaseIterable, Hashable, Sendable {
       [.sileroVAD]
     case .parakeet:
       [.parakeetTDT, .parakeetCTC]
+    case .cohere:
+      [.cohereTranscribe2]
     case .s1Mini:
       [.s1Mini]
     }
@@ -128,6 +142,8 @@ public enum ModelAsset: String, CaseIterable, Hashable, Sendable {
       1_063_425
     case .parakeet:
       567_215_702
+    case .cohere:
+      1_404_711_296
     case .s1Mini:
       484_232_348
     }

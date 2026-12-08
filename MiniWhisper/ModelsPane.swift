@@ -14,6 +14,7 @@ struct ModelsPane: View {
   let store: StoreOf<SettingsWindowFeature>
 
   var body: some View {
+    @Bindable var store = store
     GeometryReader { geometry in
       if geometry.size.width < 600 {
         compact
@@ -23,6 +24,9 @@ struct ModelsPane: View {
     }
     .windowPointerExit {
       store.send(.models(.pointerExited))
+    }
+    .sheet(item: $store.scope(state: \.models.keyEditor, action: \.models.keyEditor)) { editor in
+      KeyEditorSheet(store: editor)
     }
     .alert(
       "Delete \(models.pendingDeletion?.name ?? "")?", isPresented: deletionPending,
@@ -35,7 +39,8 @@ struct ModelsPane: View {
       case .s1Mini:
         Text("\(Channel.name) will deliver transcripts without cleanup.")
       case .gate,
-           .parakeet:
+           .parakeet,
+           .cohere:
         Text("\(models.settings.activeProfile.name) can’t transcribe until it’s downloaded again.")
       }
     }
@@ -73,16 +78,16 @@ struct ModelsPane: View {
           Spacer(minLength: 48)
           VStack(alignment: .leading, spacing: 8) {
             ColumnHeader("On this Mac")
-            ComponentRow(store: store, component: .asset(.parakeet))
-            ComponentRow(store: store, component: .asset(.s1Mini))
+            ForEach(ModelAsset.allCases.filter { $0 != .gate }, id: \.self) { asset in
+              ComponentRow(store: store, component: .asset(asset))
+            }
             ColumnHeader("Off this Mac")
               .padding(.top, 8)
-            ComponentRow(store: store, component: .scribe)
-            ForEach(models.settings.profiles.lineup.filter { $0.endpointLeg != nil }) { profile in
-              ComponentRow(store: store, component: .endpoint(profile.id))
+            ForEach(models.services, id: \.self) { credential in
+              ComponentRow(store: store, component: .service(credential))
             }
           }
-          .frame(minWidth: 200, maxWidth: 340)
+          .frame(minWidth: 220, maxWidth: 380)
         }
         .overlayPreferenceValue(PortKey.self) { ports in
           GeometryReader { proxy in
@@ -128,19 +133,8 @@ struct ModelsPane: View {
         }
       }
       Section("Off this Mac") {
-        hosted(
-          .scribe,
-          title: models.settings.profiles.scribeOverride?.endpoint?.host() ?? "ElevenLabs",
-          model: models.settings.profiles.scribeOverride?.model ?? "Scribe v2",
-          sends: "Audio",
-        )
-        ForEach(models.settings.profiles.lineup.filter { $0.endpointLeg != nil }) { profile in
-          hosted(
-            .endpoint(profile.id),
-            title: profile.factory?.provider.displayName ?? "Your endpoint",
-            model: profile.endpointLeg?.model ?? "Not set up",
-            sends: "Transcript",
-          )
+        ForEach(models.services, id: \.self) { credential in
+          hosted(credential)
         }
       }
       if let failure = models.assetFailure {
@@ -154,28 +148,25 @@ struct ModelsPane: View {
     .keyboardCursorScroll(store: store, destination: .models, cursor: models.cursorRow)
   }
 
-  private func hosted(
-    _ component: ModelsFeature.Component, title: String, model: String, sends: String,
-  ) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
+  private func hosted(_ credential: Credential) -> some View {
+    let component = ModelsFeature.Component.service(credential)
+    return VStack(alignment: .leading, spacing: 6) {
       LabeledContent {
-        if models.keyProblem(component) != nil {
-          ModelKeyControl(store: store, component: component)
-        } else {
-          Text(sends)
-            .font(.callout)
-            .foregroundStyle(.secondary)
-        }
+        ServiceKeyControl(store: store, credential: credential)
+          .fixedSize()
       } label: {
-        Text(title)
-        Text(model)
+        Text(credential.displayName)
+        Text(models.modelsSummary(for: credential))
           .font(.callout)
           .foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
+        if models.health.rejectedKeys.contains(credential) {
+          ServiceRejectionLabel(credential: credential)
+        }
       }
       dependents(of: component)
     }
-    .modifier(ModelsRow(store: store, row: .key(component)))
+    .modifier(ModelsRow(store: store, row: .service(credential)))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(AccessibilityID.modelsComponent(component))
   }
@@ -366,7 +357,7 @@ private struct PatchCard: View {
         }
       }
       leg(.speech, "Speech", profile.engine == .scribe
-        ? store.models.settings.profiles.scribeOverride?.model ?? profile.engine.name
+        ? store.models.settings.profiles.custom.speech?.model ?? profile.engine.name
         : profile.engine.name)
       leg(.cleanup, "Cleanup", cleanup)
     }
@@ -470,10 +461,11 @@ private struct ComponentRow: View {
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(AccessibilityID.modelsComponent(component))
     .accessibilityLabel(title)
-    if let asset = component.asset {
+    switch component {
+    case let .asset(asset):
       row.modifier(ModelsRow(store: store, row: .asset(asset)))
-    } else {
-      row.modifier(ModelsRow(store: store, row: .key(component)))
+    case let .service(credential):
+      row.modifier(ModelsRow(store: store, row: .service(credential)))
     }
   }
 
@@ -483,10 +475,8 @@ private struct ComponentRow: View {
     switch component {
     case let .asset(asset):
       asset.name
-    case .scribe:
-      store.models.settings.profiles.scribeOverride?.endpoint?.host() ?? "ElevenLabs"
-    case let .endpoint(id):
-      store.models.settings.profiles.profile(id).factory?.provider.displayName ?? "Your endpoint"
+    case let .service(credential):
+      credential.displayName
     }
   }
 
@@ -494,10 +484,8 @@ private struct ComponentRow: View {
     switch component {
     case let .asset(asset):
       store.models.users(of: asset)
-    case .scribe:
-      store.models.settings.profiles.scribeOverride?.model ?? "Scribe v2"
-    case let .endpoint(id):
-      store.models.settings.profiles.profile(id).endpointLeg?.model ?? "Not set up"
+    case let .service(credential):
+      store.models.modelsSummary(for: credential)
     }
   }
 
@@ -509,42 +497,79 @@ private struct ComponentRow: View {
         .font(.callout)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
+      if case let .service(credential) = component,
+         store.models.health.rejectedKeys.contains(credential)
+      {
+        ServiceRejectionLabel(credential: credential)
+      }
     }
   }
 
   @ViewBuilder private var status: some View {
-    if let asset = component.asset {
+    switch component {
+    case let .asset(asset):
       AssetStatus(store: store, asset: asset)
         .fixedSize()
-    } else if store.models.keyProblem(component) != nil {
-      ModelKeyControl(store: store, component: component)
-    } else {
-      Image(systemName: component == .scribe ? "waveform" : "text.quote")
-        .foregroundStyle(.secondary)
-        .help(component == .scribe ? "Sent your audio" : "Sent your transcript")
+    case let .service(credential):
+      ServiceKeyControl(store: store, credential: credential)
+        .fixedSize()
     }
   }
 }
 
-// MARK: - ModelKeyControl
+// MARK: - ServiceRejectionLabel
 
-private struct ModelKeyControl: View {
-  let store: StoreOf<SettingsWindowFeature>
-  let component: ModelsFeature.Component
+private struct ServiceRejectionLabel: View {
+  let credential: Credential
 
   var body: some View {
-    if let problem = store.models.keyProblem(component) {
-      Button {
-        store.send(.models(.keyTapped(component)))
-      } label: {
-        Label(problem, systemImage: "exclamationmark.triangle")
+    Label(
+      "\(credential.displayName) rejected this key.",
+      systemImage: "exclamationmark.triangle",
+    )
+    .font(.callout)
+    .foregroundStyle(.orange)
+    .fixedSize(horizontal: false, vertical: true)
+    .accessibilityIdentifier(AccessibilityID.modelsServiceRejection(credential))
+  }
+}
+
+// MARK: - ServiceKeyControl
+
+private struct ServiceKeyControl: View {
+  let store: StoreOf<SettingsWindowFeature>
+  let credential: Credential
+
+  var body: some View {
+    let isRinged = store.interaction.showsKeyboardCursor(
+      store.models.cursorRow == .service(credential),
+    )
+    let prefix = store.models.storedKeys?[credential]
+    let isRejected = store.models.health.rejectedKeys.contains(credential)
+    HStack(spacing: 8) {
+      if let prefix {
+        SemanticText(
+          KeyMask.masked(prefix),
+          identifier: AccessibilityID.modelsServiceValue(credential),
+          label: "\(credential.displayName) key",
+        )
+        .font(.callout)
+        .foregroundStyle(isRejected ? Color.orange : .secondary)
+        .lineLimit(1)
+        Button("Replace…") {
+          store.send(.models(.editKeyTapped(credential)))
+        }
+        .focusRing(isRinged)
+        .accessibilityIdentifier(AccessibilityID.modelsServiceKey(credential))
+        .accessibilityLabel("Replace \(credential.displayName) key")
+      } else {
+        Button("Add Key…") {
+          store.send(.models(.editKeyTapped(credential)))
+        }
+        .focusRing(isRinged)
+        .accessibilityIdentifier(AccessibilityID.modelsServiceKey(credential))
+        .accessibilityLabel("Add \(credential.displayName) key")
       }
-      .buttonStyle(.borderless)
-      .foregroundStyle(store.models.uses(component, profile: store.models.settings.profiles.active)
-        ? Color.orange : .secondary)
-      .focusRing(store.interaction.showsKeyboardCursor(store.models.cursorRow == .key(component)))
-      .help("Open this key in Profiles")
-      .accessibilityIdentifier("\(AccessibilityID.modelsComponent(component)).key")
     }
   }
 }

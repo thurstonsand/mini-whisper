@@ -49,44 +49,38 @@ struct EndpointAddressTests {
 
 @MainActor struct ProfilesFeatureTests {
   @Test func `the pane reads which keys exist from the Keychain, never from settings`() async {
-    let store = profilesStore(keys: [customSlot: storedKey, everydaySlot: "sk-ant-0123"])
+    let store = profilesStore(
+      settings: configuredCustom, keys: [
+        gatewayCredential: storedKey,
+        googleCredential: "sk-ant-0123",
+      ],
+    )
 
-    await openPane(store, keys: [customSlot: storedKey, everydaySlot: "sk-ant-0123"])
-    #expect(store.state.storedKeys == [customSlot: "sk-liv", everydaySlot: "sk-ant"])
+    await openPane(store, keys: [gatewayCredential: storedKey, googleCredential: "sk-ant-0123"])
+    #expect(store.state.storedKeys == [gatewayCredential: "sk-liv", googleCredential: "sk-ant"])
   }
 
-  /// Upgraded from Everyday on Haiku: keeping Haiku carries its key into Custom and runs Custom;
-  /// choosing Hydrogen forgets the key and opens Everyday's for typing.
-  @Test func `the haiku question moves its key into custom, or forgets it for hydrogen`(
+  /// Upgraded from Everyday on Haiku: keeping Haiku moves it to Custom and activates Custom;
+  /// choosing Hydrogen accepts Gemini and opens Models if no Google key is stored yet.
+  @Test func `the haiku question keeps haiku in custom or switches to hydrogen`(
   ) async throws {
     let legacy = try SettingsCoding.decode(
       Data(#"{"profiles": {"active": "haiku", "reasoning": {"haiku": "none"}}}"#.utf8),
     )
-    let moved = TestBox<[String]>([])
     let screenRecordingAsked = TestBox(0)
-    func store() -> TestStoreOf<ProfilesFeature> {
-      let store = profilesStore(settings: legacy) {
+    func store(keys: [Credential: String] = [:]) -> TestStoreOf<ProfilesFeature> {
+      let store = profilesStore(settings: legacy, keys: keys) {
         $0.screenContext.requestScreenRecording = { screenRecordingAsked.value += 1 }
-        $0.keychain.adopt = { account, slot in
-          moved.value.append("\(account) → \(slot?.account ?? "nowhere")")
-        }
-        // Custom holds the key only once it has moved there.
-        $0.keychain.read = { slot in
-          slot == customSlot && !moved.value.isEmpty ? "sk-ant-moved-0123" : nil
-        }
       }
       store.exhaustivity = .off(showSkippedAssertions: false)
       return store
     }
 
     let keeping = store()
-    await keeping.send(.haikuRetirementAnswered(keepsHaiku: true))
-    await keeping.receive(.haikuKeyMoved(keepsHaiku: true))
-    await keeping.receive(.delegate(.keysStored([customSlot])))
+    await openPane(keeping)
+    await keeping.send(.retirementAnswered(.keepHaiku))
     await keeping.receive(.profileSelected(.custom))
 
-    #expect(moved.value == ["profile.haiku.anthropic → profile.custom.endpoint"])
-    #expect(keeping.state.storedKeys?[customSlot] == "sk-ant")
     let target = try #require(keeping.state.settings.cleanupTarget)
     #expect(keeping.state.settings.profiles.active == .custom)
     #expect(target.configuration.endpoint == URL(string: "https://api.anthropic.com/v1"))
@@ -96,52 +90,58 @@ struct EndpointAddressTests {
     #expect(keeping.state.settings.screenContextMode == .screenshot)
     #expect(screenRecordingAsked.value == 1)
 
-    moved.value = []
     let switching = store()
-    await switching.send(.haikuRetirementAnswered(keepsHaiku: false))
-    await switching.receive(.haikuKeyMoved(keepsHaiku: false))
-    await switching.receive(.editTapped(.apiKey))
+    await openPane(switching)
+    await switching.send(.retirementAnswered(.acceptHydrogen))
+    await switching.receive(.keyTapped(Credential(.google)))
 
-    #expect(moved.value == ["profile.haiku.anthropic → nowhere"])
     #expect(switching.state.settings.profiles.active == .everyday)
     #expect(switching.state.settings.profiles.haikuRetirement == nil)
     #expect(switching.state.settings.profiles.custom == .defaults)
-    #expect(switching.state.editor != nil)
 
-    // A Google key already given to Most accurate is copied in, and nothing is left to type.
-    let copied = TestBox<[CredentialSlot: String]>([:])
-    let reusing = profilesStore(settings: legacy) {
-      $0.keychain.adopt = { _, _ in }
-      $0.keychain
-        .read = { slot in copied.value[slot] ?? (slot == googleSlot ? "AIzaMostAccurate" : nil) }
-      $0.keychain.store = { secret, slot in copied.value[slot] = secret }
-    }
-    reusing.exhaustivity = .off(showSkippedAssertions: false)
-    await reusing.send(.haikuRetirementAnswered(keepsHaiku: false))
-    await reusing.receive(.haikuKeyMoved(keepsHaiku: false))
-    await reusing.receive(.delegate(.keysStored([everydaySlot])))
+    // With an app-wide Google key already present, switching needs nothing else.
+    let reusing = store(keys: [googleCredential: "AIzaMostAccurate"])
+    await openPane(reusing, keys: [googleCredential: "AIzaMostAccurate"])
+    await reusing.send(.retirementAnswered(.acceptHydrogen))
     await reusing.finish()
-
-    #expect(copied.value == [everydaySlot: "AIzaMostAccurate"])
-    #expect(reusing.state.storedKeys?[everydaySlot] == "AIzaMo")
-    #expect(reusing.state.editor == nil)
-
-    // A key that cannot move leaves the question standing, not a Custom without its key.
-    let stuck = profilesStore(settings: legacy) {
-      $0.keychain.adopt = { _, _ in throw KeychainError(operation: .store, status: errSecIO) }
-    }
-    await stuck.send(.haikuRetirementAnswered(keepsHaiku: true))
-    await stuck.finish()
-    #expect(stuck.state.settings.profiles.haikuRetirement != nil)
-    #expect(stuck.state.settings.profiles.active == .everyday)
+    #expect(reusing.state.settings.profiles.haikuRetirement == nil)
+    #expect(reusing.state.settings.profiles.active == .everyday)
   }
 
-  @Test func `Save proves the draft, then stores the key, then the address and model`() async {
+  @Test func `the scribe retirement alert either moves scribe to custom or accepts cohere`(
+  ) async {
+    var retired = MiniWhisperSettings.defaults
+    retired.profiles.active = .accurate
+    retired.profiles.setScreenContextMode(.screenshot, for: .accurate)
+    retired.profiles.noteLegacyAccurateScribe()
+
+    let keeping = profilesStore(settings: retired)
+    keeping.exhaustivity = .off(showSkippedAssertions: false)
+    await openPane(keeping)
+    await keeping.send(.retirementAnswered(.keepScribe))
+    await keeping.receive(.profileSelected(.custom))
+
+    #expect(keeping.state.settings.profiles.active == .custom)
+    #expect(keeping.state.settings.profiles.retirement == nil)
+    #expect(keeping.state.settings.profiles.custom.engine == .scribe)
+    #expect(keeping.state.settings.profiles.custom.cleanupEnabled)
+    #expect(keeping.state.settings.profiles.custom.boostsVocabulary)
+    #expect(keeping.state.settings.screenContextMode == .screenshot)
+
+    let accepting = profilesStore(settings: retired)
+    accepting.exhaustivity = .off(showSkippedAssertions: false)
+    await openPane(accepting)
+    await accepting.send(.retirementAnswered(.acceptCohere))
+    #expect(accepting.state.settings.profiles.active == .accurate)
+    #expect(accepting.state.settings.profiles.retirement == nil)
+    #expect(accepting.state.settings.profiles.custom == .defaults)
+  }
+
+  @Test func `Save proves the draft using the service key, then stores address and model`() async {
     let calls = TestBox<[String]>([])
     let verified = TestBox<CleanupConfiguration?>(nil)
     let (answer, answers) = AsyncStream.makeStream(of: Void.self)
-    let store = profilesStore {
-      $0.keychain.store = { secret, slot in calls.value.append("store \(slot.account) \(secret)") }
+    let store = profilesStore(keys: [gatewayCredential: "sk-typed-0123"]) {
       $0.cleanup.verify = { configuration, apiKey in
         calls.value.append("verify \(apiKey ?? "nil")")
         verified.value = configuration
@@ -150,66 +150,56 @@ struct EndpointAddressTests {
       }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
-    await openPane(store)
+    await openPane(store, keys: [gatewayCredential: "sk-typed-0123"])
 
     await store.send(.editTapped(.endpoint))
     await store.send(.endpointEdited("gateway.example/v1/"))
     await store.send(.customModelEdited("gpt-oss-120b"))
-    await store.send(.keyEdited("  sk-typed-0123 "))
     await store.send(.saveTapped)
     // Nothing is written while the endpoint has not answered.
     #expect(store.state.editor?.isChecking == true)
     #expect(store.state.settings.profiles.custom.endpoint == nil)
     answers.finish()
-    await store.receive(.saveSucceeded(.init(
-      endpoint: gateway, model: "gpt-oss-120b", storedKeys: [customSlot: "sk-typ"],
-    )))
-    await store.receive(.delegate(.keysStored([customSlot])))
+    await store.receive(.saveSucceeded(.init(endpoint: gateway, model: "gpt-oss-120b")))
 
-    #expect(calls.value == ["verify sk-typed-0123", "store profile.custom.endpoint sk-typed-0123"])
+    #expect(calls.value == ["verify sk-typed-0123"])
     #expect(verified.value?.endpoint == gateway)
     #expect(verified.value?.model == "gpt-oss-120b")
     // The check answers a person waiting on a button, so it runs on its own short budget.
     #expect(verified.value?.timeout == CleanupConfiguration.verificationTimeout)
     #expect(store.state.settings.profiles.custom.endpoint == gateway)
     #expect(store.state.settings.profiles.custom.model == "gpt-oss-120b")
-    #expect(store.state.storedKeys?[customSlot] == "sk-typ")
     #expect(store.state.editor == nil)
   }
 
   @Test func `a draft the endpoint refuses changes nothing anywhere`() async {
-    let stored = TestBox<Int>(0)
     var settings = MiniWhisperSettings.defaults
-    let store = profilesStore(settings: settings, keys: [everydaySlot: "sk-ant-old"]) {
-      $0.keychain.store = { _, _ in stored.value += 1 }
+    let store = profilesStore(settings: settings, keys: [googleCredential: "sk-ant-old"]) {
       $0.cleanup.verify = { _, _ in .failed(.httpStatus(code: 401, message: "invalid x-api-key")) }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
-    await openPane(store, keys: [everydaySlot: "sk-ant-old"])
+    await openPane(store, keys: [googleCredential: "sk-ant-old"])
     settings = store.state.settings
 
-    await store.send(.editTapped(.apiKey))
-    await store.send(.keyEdited("sk-ant-new"))
+    await store.send(.editTapped(.model))
     await store.send(.customModelEdited("claude-sonnet-5-5"))
     await store.send(.saveTapped)
-    await store.receive(.saveFailed(.init(field: .apiKey, message: "Invalid key.")))
+    await store.receive(.saveFailed(.init(
+      field: .endpoint, message: "Invalid key. Replace it in Models.",
+    )))
 
-    #expect(stored.value == 0)
     #expect(store.state.settings == settings)
-    #expect(store.state.storedKeys?[everydaySlot] == "sk-ant")
-    // The draft stays to be fixed, and the blamed field is asked to take the keys.
-    #expect(store.state.editor?.keyText == "sk-ant-new")
     #expect(store.state.editor?.isChecking == false)
-    #expect(store.state.editor?.focus == .apiKey)
+    #expect(store.state.editor?.focus == .endpoint)
   }
 
   @Test(arguments: [
     (CleanupFailure.unreachable("refused"), true, ProfilesFeature.Field.endpoint,
      "Couldn’t reach gateway.example."),
     (.timedOut(10), true, .endpoint, "Couldn’t reach gateway.example."),
-    (.httpStatus(code: 401, message: nil), true, .apiKey, "Invalid key."),
-    (.httpStatus(code: 403, message: nil), false, .apiKey, "This endpoint needs an API key."),
-    (.httpStatus(code: 400, message: "Please pass a valid API key"), true, .apiKey, "Invalid key."),
+    (.httpStatus(code: 401, message: nil), true, .endpoint, "Invalid key. Replace it in Models."),
+    (.httpStatus(code: 400, message: "Please pass a valid API key"), true, .endpoint,
+     "Invalid key. Replace it in Models."),
     (.httpStatus(code: 400, message: "temperature out of range"), true, .endpoint,
      "temperature out of range"),
     (.httpStatus(code: 404, message: "model 'qwen3:32b' not found"), true, .model,
@@ -223,7 +213,7 @@ struct EndpointAddressTests {
   func `a failed check is one sentence under the field it blames`(
     failure: CleanupFailure, hasKey: Bool, field: ProfilesFeature.Field, message: String,
   ) async {
-    let keys = hasKey ? [customSlot: storedKey] : [:]
+    let keys = hasKey ? [gatewayCredential: storedKey] : [:]
     let store = profilesStore(settings: configuredCustom, keys: keys) {
       $0.cleanup.verify = { _, _ in .failed(failure) }
     }
@@ -262,19 +252,22 @@ struct EndpointAddressTests {
     #expect(store.state.cursorRow == .customModel)
   }
 
-  @Test func `a factory profile without a key is told so before anything is sent`() async {
-    let store = profilesStore(settings: .defaults) {
-      $0.cleanup.verify = { _, _ in
-        Issue.record("A factory endpoint is never asked without its key")
-        return .verified
-      }
+  @Test func `saving an address that asks for a key without one stored saves so Models can add it`(
+  ) async {
+    let store = profilesStore(settings: notSetUpCustom) {
+      $0.cleanup.verify = { _, _ in .failed(.httpStatus(code: 401, message: nil)) }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
     await openPane(store)
 
-    await store.send(.editTapped(.apiKey))
+    await store.send(.editTapped(.endpoint))
+    await store.send(.endpointEdited("https://gateway.example/v1"))
+    await store.send(.customModelEdited("gpt-oss-120b"))
     await store.send(.saveTapped)
-    await store.receive(.saveFailed(.init(field: .apiKey, message: "Paste your Google key.")))
+    await store.receive(.saveSucceeded(.init(endpoint: gateway, model: "gpt-oss-120b")))
+
+    #expect(store.state.settings.profiles.custom.endpoint == gateway)
+    #expect(store.state.settings.profiles.custom.model == "gpt-oss-120b")
   }
 
   /// Ollama and its kin take no key, so Custom proves itself without one and stores nothing.
@@ -298,7 +291,6 @@ struct EndpointAddressTests {
     await store.send(.saveTapped)
     try await store.receive(.saveSucceeded(.init(
       endpoint: #require(URL(string: "http://localhost:11434/v1")), model: "gpt-oss:20b",
-      storedKeys: [:],
     )))
 
     #expect(sentKey.value == .some(nil))
@@ -318,11 +310,7 @@ struct EndpointAddressTests {
     await store.send(.editTapped(.model))
     await store.send(.customModelEdited("gpt-oss-20b"))
     await store.send(.saveTapped)
-    await store.receive(.saveSucceeded(.init(
-      endpoint: gateway,
-      model: "gpt-oss-20b",
-      storedKeys: [:],
-    )))
+    await store.receive(.saveSucceeded(.init(endpoint: gateway, model: "gpt-oss-20b")))
 
     #expect(store.state.settings.profiles.custom.model == "gpt-oss-20b")
     #expect(!store.state.settings.profiles.custom.cleanupEnabled)
@@ -348,7 +336,6 @@ struct EndpointAddressTests {
     await store.send(.saveTapped)
     try await store.receive(.saveSucceeded(.init(
       endpoint: #require(URL(string: "https://rootly.example")), model: "rooted",
-      storedKeys: [:],
     )))
 
     // The conventional base is asked first; the root answered, so the root is what is stored.
@@ -435,84 +422,36 @@ struct EndpointAddressTests {
   /// A key the endpoint just answered with is valid, whatever the last dictation was told.
   @Test func `a successful Save clears the key's invalid mark`() async throws {
     var health = AppHealth()
-    health.rejectedKeys = [everydaySlot]
+    health.rejectedKeys = [googleCredential]
     let store = profilesStore(
-      settings: .defaults, keys: [everydaySlot: "sk-ant-0123"], health: health,
+      settings: .defaults, keys: [googleCredential: "sk-ant-0123"], health: health,
     ) {
       $0.cleanup.verify = { _, _ in .verified }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
-    await openPane(store, keys: [everydaySlot: "sk-ant-0123"])
+    await openPane(store, keys: [googleCredential: "sk-ant-0123"])
     #expect(store.state.status(of: store.state.profile) == .problem("Cleanup key rejected"))
 
-    await store.send(.editTapped(.apiKey))
-    await store.send(.keyEdited("sk-ant-fresh"))
+    await store.send(.editTapped(.model))
     await store.send(.saveTapped)
     try await store.receive(.saveSucceeded(.init(
       endpoint: #require(URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")),
       model: "gemini-4-hydrogen",
-      storedKeys: [everydaySlot: "sk-ant"],
     )))
-    await store.receive(.delegate(.keysStored([everydaySlot])))
 
     #expect(store.state.health.rejectedKeys.isEmpty)
     #expect(store.state.status(of: store.state.profile) == .ready)
   }
 
-  @Test func `a hosted engine's key is stored in its own slot, and only after the check`(
-  ) async throws {
-    let stored = TestBox<[CredentialSlot: String]>([:])
-    var settings = MiniWhisperSettings.defaults
-    settings.profiles.active = .accurate
-    let store = profilesStore(settings: settings, keys: [googleSlot: "AIza-0123"]) {
-      $0.keychain.store = { secret, slot in stored.value[slot] = secret }
-      $0.asrEngine.verifyHosted = { configuration, key in
-        #expect(stored.value.isEmpty)
-        #expect(configuration == .scribe)
-        if key == "sk_wrong" {
-          throw ASREngineError.credentialRejected
-        }
-      }
-      $0.cleanup.verify = { _, apiKey in
-        #expect(stored.value.isEmpty)
-        #expect(apiKey == "AIza-0123")
-        return .verified
-      }
-    }
-    store.exhaustivity = .off(showSkippedAssertions: false)
-    await openPane(store, keys: [googleSlot: "AIza-0123"])
-    #expect(store.state.status(of: store.state.profile) == .problem("Needs an ElevenLabs key"))
-
-    await store.send(.editTapped(.engineKey))
-    await store.send(.saveTapped)
-    await store.receive(.saveFailed(.init(
-      field: .engineKey,
-      message: "Paste your ElevenLabs key.",
-    )))
-
-    await store.send(.engineKeyEdited("sk_wrong"))
-    await store.send(.saveTapped)
-    await store.receive(.saveFailed(.init(field: .engineKey, message: "Invalid key.")))
-    #expect(stored.value.isEmpty)
-
-    await store.send(.engineKeyEdited("sk_eleven-0123"))
-    await store.send(.saveTapped)
-    try await store.receive(.saveSucceeded(.init(
-      endpoint: #require(
-        URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
-      ),
-      model: "gemini-4-hydrogen", storedKeys: [elevenLabsSlot: "sk_ele"], speech: .scribe,
-    )))
-    await store.receive(.delegate(.keysStored([elevenLabsSlot])))
-
-    #expect(stored.value == [elevenLabsSlot: "sk_eleven-0123"])
-  }
-
   @Test func `speech overrides are proven, persisted, and reset independently of cleanup`(
   ) async throws {
-    var settings = MiniWhisperSettings.defaults
-    settings.profiles.active = .accurate
-    let keys = [elevenLabsSlot: "sk-speech", googleSlot: "google-key"]
+    var settings = configuredCustom
+    settings.profiles.custom.engine = .scribe
+    let keys = [
+      elevenLabsCredential: "sk-speech",
+      gatewayCredential: "sk-speech",
+      googleCredential: "google-key",
+    ]
     let verified = TestBox<HostedASREngine.Configuration?>(nil)
     let store = profilesStore(settings: settings, keys: keys) {
       $0.asrEngine.verifyHosted = { configuration, key in
@@ -532,8 +471,7 @@ struct EndpointAddressTests {
       model: "scribe_v1",
     )
     func saved(_ speech: HostedASREngine.Configuration) -> ProfilesFeature.Action {
-      .saveSucceeded(.init(endpoint: cleanup.endpoint!, model: cleanup.model!,
-                           storedKeys: [:], speech: speech))
+      .saveSucceeded(.init(endpoint: cleanup.endpoint!, model: cleanup.model!, speech: speech))
     }
 
     await store.send(.editTapped(.engineEndpoint))
@@ -542,7 +480,7 @@ struct EndpointAddressTests {
     await store.send(.saveTapped)
     await store.receive(.saveFailed(.init(field: .engineModel,
                                           message: "The speech endpoint has no model ‘unknown’.")))
-    #expect(store.state.settings.profiles.scribeOverride == nil)
+    #expect(store.state.settings.profiles.custom.speech == nil)
 
     await store.send(.engineModelEdited(" scribe_v1 "))
     await store.send(.saveTapped)
@@ -555,11 +493,11 @@ struct EndpointAddressTests {
 
     await store.send(.resetTapped(.engineModel))
     await store.receive(saved(.init(endpoint: speech.endpoint, model: "scribe_v2")))
-    #expect(store.state.settings.profiles.scribeOverride?.endpoint == speech.endpoint)
-    #expect(store.state.settings.profiles.scribeOverride?.model == nil)
+    #expect(store.state.settings.profiles.custom.speech?.endpoint == speech.endpoint)
+    #expect(store.state.settings.profiles.custom.speech?.model == nil)
     await store.send(.resetTapped(.engineEndpoint))
     await store.receive(saved(.scribe))
-    #expect(store.state.settings.profiles.scribeOverride == nil)
+    #expect(store.state.settings.profiles.custom.speech == nil)
     #expect(store.state.profile.endpointLeg == cleanup)
   }
 
@@ -573,14 +511,14 @@ struct EndpointAddressTests {
     )
     settings.profiles.setModel("claude-sonnet-5-5", for: .everyday)
     let verified = TestBox<CleanupConfiguration?>(nil)
-    let store = profilesStore(settings: settings, keys: [everydaySlot: "sk-ant-0123"]) {
+    let store = profilesStore(settings: settings, keys: [googleCredential: "sk-ant-0123"]) {
       $0.cleanup.verify = { configuration, _ in
         verified.value = configuration
         return .verified
       }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
-    await openPane(store, keys: [everydaySlot: "sk-ant-0123"])
+    await openPane(store, keys: [googleCredential: "sk-ant-0123"])
     await store.send(.advancedRevealed)
     #expect(targets(store.state, at: .model) == [.edit(.model), .reset(.model)])
 
@@ -588,7 +526,6 @@ struct EndpointAddressTests {
     try await store.receive(.saveSucceeded(.init(
       endpoint: #require(URL(string: "https://aig.thurstons.house/v1")),
       model: "gemini-4-hydrogen",
-      storedKeys: [:],
     )))
 
     #expect(verified.value?.model == "gemini-4-hydrogen")
@@ -667,6 +604,11 @@ struct EndpointAddressTests {
     var customOff = configuredCustom
     customOff.profiles.custom.cleanupEnabled = false
 
+    var customCohere = configuredCustom
+    customCohere.profiles.custom.engine = .cohere
+    var customScribe = configuredCustom
+    customScribe.profiles.custom.engine = .scribe
+
     #expect(rows(.defaults) == [
       .profile,
       .apiKey,
@@ -677,15 +619,25 @@ struct EndpointAddressTests {
       .instructions,
     ])
     #expect(rows(accurate) == [
-      .profile, .engineKey, .speechAdvanced, .apiKey, .advanced, .reasoning,
+      .profile, .apiKey, .advanced, .reasoning,
       .expandedContext, .timeout, .instructions,
     ])
     // S1-mini reads no prompt, so only the limit applies.
     #expect(rows(offline) == [.profile, .timeout])
-    #expect(rows(notSetUpCustom) == [.profile, .boostsVocabulary, .actions])
+    #expect(rows(notSetUpCustom) == [.profile, .engine, .boostsVocabulary, .actions])
     // With cleanup off there is no limit to bind and no prompt to read.
     #expect(rows(customOff) == [
-      .profile, .boostsVocabulary, .enabled, .endpoint, .apiKey, .model,
+      .profile, .engine, .boostsVocabulary, .enabled, .endpoint, .apiKey, .model,
+    ])
+    // Cohere hides Boost vocabulary while keeping the Engine row.
+    #expect(rows(customCohere) == [
+      .profile, .engine, .enabled, .endpoint, .apiKey, .model, .reasoning, .expandedContext,
+      .timeout, .instructions,
+    ])
+    // Scribe under Custom adds engineKey + speechAdvanced + Boost vocabulary.
+    #expect(rows(customScribe) == [
+      .profile, .engine, .engineKey, .speechAdvanced, .boostsVocabulary, .enabled, .endpoint,
+      .apiKey, .model, .reasoning, .expandedContext, .timeout, .instructions,
     ])
   }
 
@@ -744,10 +696,10 @@ struct EndpointAddressTests {
     await store.send(.editTapped(.endpoint))
     #expect(store.state.cursorRow == .endpoint)
     #expect(store.state.rows == [
-      .profile, .boostsVocabulary, .enabled, .endpoint, .apiKey, .model, .customModel, .actions,
+      .profile, .engine, .boostsVocabulary, .enabled, .endpoint, .model, .customModel, .actions,
       .timeout, .instructions,
     ])
-    for _ in 0 ..< 4 {
+    for _ in 0 ..< 3 {
       await store.send(.rowMoved(.next))
     }
     #expect(store.state.cursorRow == .actions)
@@ -757,13 +709,12 @@ struct EndpointAddressTests {
   }
 
   @Test func `a failed factory override opens Advanced to its error`() async {
-    let store = profilesStore(settings: .defaults, keys: [everydaySlot: "sk-ant-test"]) {
+    let store = profilesStore(settings: .defaults, keys: [googleCredential: "sk-ant-test"]) {
       $0.cleanup.verify = { _, _ in .failed(.unreachable("refused")) }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
-    await openPane(store, keys: [everydaySlot: "sk-ant-test"])
-    await store.send(.editTapped(.apiKey))
-    #expect(!store.state.rows.contains(.endpoint))
+    await openPane(store, keys: [googleCredential: "sk-ant-test"])
+    await store.send(.editTapped(.model))
     await store.send(.saveTapped)
     await store.receive(.saveFailed(.init(
       field: .endpoint, message: "Couldn’t reach generativelanguage.googleapis.com.",
@@ -784,13 +735,17 @@ struct EndpointAddressTests {
     // Unread keys are not missing.
     #expect(status(.everyday) == .ready)
 
-    state.storedKeys = [everydaySlot: "sk-ant"]
+    state.storedKeys = [googleCredential: "sk-ant"]
     #expect(status(.everyday) == .ready)
     #expect(status(.cerebras) == .problem("Needs a Cerebras key"))
-    #expect(status(.accurate) == .problem("Needs an ElevenLabs key"))
+    #expect(status(.accurate) == .ready)
 
-    state.assets = [.gate: .installed(bytes: 1), .parakeet: .downloading(0.42), .s1Mini: .missing]
+    state.assets = [
+      .gate: .installed(bytes: 1), .parakeet: .downloading(0.42), .cohere: .missing,
+      .s1Mini: .missing,
+    ]
     #expect(status(.everyday) == .problem("Downloading Parakeet TDT v2"))
+    #expect(status(.accurate) == .problem("Needs Cohere Transcribe 2"))
     #expect(status(.offline) == .problem("Downloading Parakeet TDT v2"))
     state.assets[.parakeet] = .installed(bytes: 1)
     #expect(status(.offline) == .problem("Needs S1-mini"))
@@ -839,10 +794,9 @@ final class TestBox<Value>: @unchecked Sendable {
 
 private let storedKey = "sk-liv-test-0123"
 private let gateway = URL(string: "https://gateway.example/v1")!
-private let customSlot = CredentialSlot(profile: .custom, provider: .endpoint)
-private let everydaySlot = CredentialSlot(profile: .everyday, provider: .google)
-private let elevenLabsSlot = CredentialSlot(profile: .accurate, provider: .elevenlabs)
-private let googleSlot = CredentialSlot(profile: .accurate, provider: .google)
+private let gatewayCredential = Credential(service: .host("gateway.example"))
+private let googleCredential = Credential(.google)
+private let elevenLabsCredential = Credential(.elevenlabs)
 
 /// Custom before its first Save: nothing configured, cleanup off.
 private var notSetUpCustom: MiniWhisperSettings {
@@ -861,7 +815,7 @@ private var configuredCustom: MiniWhisperSettings {
 }
 
 @MainActor private func profilesStore(
-  settings: MiniWhisperSettings = notSetUpCustom, keys: [CredentialSlot: String] = [:],
+  settings: MiniWhisperSettings = notSetUpCustom, keys: [Credential: String] = [:],
   health: AppHealth = AppHealth(),
   _ dependencies: (inout DependencyValues) -> Void = { _ in },
 ) -> TestStoreOf<ProfilesFeature> {
@@ -877,17 +831,17 @@ private var configuredCustom: MiniWhisperSettings {
   }
 }
 
-/// Opening the pane reads which slots hold keys, then refreshes the listing quietly; a refresh
+/// Opening the pane reads which services hold keys, then refreshes the listing quietly; a refresh
 /// that lists nothing says nothing.
 @MainActor private func openPane(
-  _ store: TestStoreOf<ProfilesFeature>, keys: [CredentialSlot: String] = [:],
+  _ store: TestStoreOf<ProfilesFeature>, keys: [Credential: String] = [:],
 ) async {
   await store.send(.task)
   await store.receive(.screenRecordingObserved(true))
-  let slots = Set(store.state.settings.profiles.lineup.flatMap {
+  let credentials = Set(store.state.settings.profiles.lineup.flatMap {
     [$0.engineCredential, $0.endpointLeg?.credential].compactMap(\.self)
   })
-  let stored = keys.filter { slots.contains($0.key) }.mapValues { String($0.prefix(6)) }
+  let stored = keys.filter { credentials.contains($0.key) }.mapValues { String($0.prefix(6)) }
   await store.receive(.storedKeysRead(stored)) { $0.storedKeys = stored }
 }
 

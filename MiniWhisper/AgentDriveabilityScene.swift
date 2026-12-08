@@ -20,6 +20,7 @@ enum PresentedWindow: Equatable {
     case menuHealthy = "menu-healthy"
     case menuDegraded = "menu-degraded"
     case onboardingWelcome = "onboarding-welcome"
+    case onboardingWelcomeAccurate = "onboarding-welcome-accurate"
     case onboardingWelcomeOffline = "onboarding-welcome-offline"
     case onboardingKeys = "onboarding-keys"
     case onboardingKeysAccurate = "onboarding-keys-accurate"
@@ -30,6 +31,7 @@ enum PresentedWindow: Equatable {
     case onboardingPermissionsScreenRecording = "onboarding-permissions-screen-recording"
     case onboardingShortcut = "onboarding-shortcut"
     case onboardingModel = "onboarding-model"
+    case onboardingModelAccurate = "onboarding-model-accurate"
     case onboardingModelActionable = "onboarding-model-actionable"
     case onboardingModelDownloadFailed = "onboarding-model-download-failed"
     case onboardingModelOffline = "onboarding-model-offline"
@@ -58,10 +60,17 @@ enum PresentedWindow: Equatable {
     case settingsProfilesOverridden = "settings-profiles-overridden"
     case settingsProfilesDownloading = "settings-profiles-downloading"
     case settingsProfilesAccurate = "settings-profiles-accurate"
+    case settingsProfilesAccurateMissing = "settings-profiles-accurate-missing"
+    case settingsProfilesAccurateDownloading = "settings-profiles-accurate-downloading"
+    case settingsProfilesAccurateNoKey = "settings-profiles-accurate-nokey"
+    case settingsProfilesCustomCohere = "settings-profiles-custom-cohere"
+    case settingsProfilesCustomScribe = "settings-profiles-custom-scribe"
     case settingsProfilesOffline = "settings-profiles-offline"
     case settingsProfilesRejected = "settings-profiles-rejected"
     case settingsProfilesHaikuRetired = "settings-profiles-haiku-retired"
+    case settingsProfilesScribeRetired = "settings-profiles-scribe-retired"
     case settingsModels = "settings-models"
+    case settingsModelsAccurate = "settings-models-accurate"
     case settingsModelsStates = "settings-models-states"
     case settingsModelsKeyMissing = "settings-models-key-missing"
     case changelog
@@ -126,11 +135,18 @@ enum PresentedWindow: Equatable {
            .settingsProfilesOverridden,
            .settingsProfilesDownloading,
            .settingsProfilesAccurate,
+           .settingsProfilesAccurateMissing,
+           .settingsProfilesAccurateDownloading,
+           .settingsProfilesAccurateNoKey,
+           .settingsProfilesCustomCohere,
+           .settingsProfilesCustomScribe,
            .settingsProfilesOffline,
            .settingsProfilesRejected,
-           .settingsProfilesHaikuRetired:
+           .settingsProfilesHaikuRetired,
+           .settingsProfilesScribeRetired:
         .settings(.profiles, initialFocus: nil)
       case .settingsModels,
+           .settingsModelsAccurate,
            .settingsModelsStates,
            .settingsModelsKeyMissing:
         .settings(.models, initialFocus: nil)
@@ -149,27 +165,37 @@ enum PresentedWindow: Equatable {
       self == .pillRecording ? .pill(.levelUpdated(0.67)) : nil
     }
 
-    /// What the scene's Keychain already holds, per slot. A pane that has a key and a pane that
+    /// What the scene's Keychain already holds, per service. A pane that has a key and a pane that
     /// does not are different screens, and only the Keychain can say which one this is.
-    var seededKeys: [CredentialSlot: String] {
-      let custom = CredentialSlot(profile: .custom, provider: .endpoint)
-      let everyday = CredentialSlot(profile: .everyday, provider: .google)
+    var seededKeys: [Credential: String] {
+      let gateway = Credential(service: .host("gateway.example"))
+      let google = Credential(.google)
+      let elevenlabs = Credential(.elevenlabs)
       switch self {
       case .settingsProfiles,
            .settingsProfilesKeyboard:
-        return [custom: "sk-agent-000000000000", everyday: "AIzaSyAgentScene"]
+        return [gateway: "sk-agent-000000000000", google: "AIzaSyAgentScene"]
       case .settingsProfilesOverridden,
            .settingsProfilesDownloading,
+           .settingsProfilesAccurate,
+           .settingsProfilesAccurateMissing,
+           .settingsProfilesAccurateDownloading,
+           .settingsProfilesCustomCohere,
            .settingsModels,
-           .settingsModelsStates:
-        return [everyday: "AIzaSyAgentScene"]
+           .settingsModelsAccurate,
+           .settingsModelsStates,
+           .settingsProfilesHaikuRetired:
+        return [google: "AIzaSyAgentScene"]
+      case .settingsProfilesCustomScribe,
+           .settingsProfilesScribeRetired:
+        return [google: "AIzaSyAgentScene", elevenlabs: "sk_el_AgentScene"]
+      case .settingsProfilesAccurateNoKey:
+        return [:]
+      case .settingsModelsKeyMissing:
+        return [google: "AIzaSyAgentScene"]
       // The scene's endpoint refuses this key, the way a revoked one is refused.
       case .settingsProfilesRejected:
-        return [everyday: "AIza-rejected-scene"]
-      case .settingsProfilesAccurate,
-           .settingsModelsKeyMissing,
-           .settingsProfilesHaikuRetired:
-        return [CredentialSlot(profile: .accurate, provider: .google): "AIzaSyAgentScene"]
+        return [google: "AIza-rejected-scene"]
       // Past the key page, the default profile's key is in the Keychain the scene answers for.
       case .onboardingPermissionsMicrophone,
            .onboardingPermissionsAccessibility,
@@ -177,11 +203,12 @@ enum PresentedWindow: Equatable {
            .onboardingPermissionsScreenRecording,
            .onboardingShortcut,
            .onboardingModel,
+           .onboardingModelAccurate,
            .onboardingModelActionable,
            .onboardingModelDownloadFailed,
            .onboardingTryIt,
            .onboardingReady:
-        return [everyday: "AIzaSyAgentScene"]
+        return [google: "AIzaSyAgentScene"]
       default:
         return [:]
       }
@@ -192,13 +219,22 @@ enum PresentedWindow: Equatable {
     var seededAssets: [ModelAsset: AssetState] {
       switch self {
       case .onboardingWelcome,
+           .onboardingWelcomeAccurate,
            .onboardingWelcomeOffline:
         return Dictionary(uniqueKeysWithValues: ModelAsset.allCases.map { ($0, .missing) })
       case .onboardingModelOffline:
         return [
           .gate: .installed(bytes: 3),
           .parakeet: .downloading(0.42),
+          .cohere: .missing,
           .s1Mini: .downloading(0.18),
+        ]
+      case .onboardingModelAccurate:
+        return [
+          .gate: .installed(bytes: 3),
+          .parakeet: .missing,
+          .cohere: .downloading(0.42),
+          .s1Mini: .missing,
         ]
       default:
         break
@@ -210,6 +246,12 @@ enum PresentedWindow: Equatable {
       )
       if self == .settingsProfilesDownloading {
         assets[.parakeet] = .downloading(0.42)
+      }
+      if self == .settingsProfilesAccurateMissing {
+        assets[.cohere] = .missing
+      }
+      if self == .settingsProfilesAccurateDownloading {
+        assets[.cohere] = .downloading(0.42)
       }
       if self == .settingsModelsStates {
         assets[.parakeet] = .downloading(0.42)
@@ -246,6 +288,7 @@ enum PresentedWindow: Equatable {
           $0.accessibilityGranted = false
         }
       case .onboardingWelcome,
+           .onboardingWelcomeAccurate,
            .onboardingWelcomeOffline:
         state.onboardingCompleted = false
         present(&state.onboarding,
@@ -257,6 +300,7 @@ enum PresentedWindow: Equatable {
       case .onboardingKeys,
            .onboardingKeysAccurate:
         state.onboardingCompleted = false
+        state.$health.withLock { $0.engine = state.settings.activeProfile.engine }
         present(&state.onboarding,
                 permissions: permissions(), readiness: .downloading(0.42))
         state.onboarding.storedKeys = []
@@ -283,8 +327,10 @@ enum PresentedWindow: Equatable {
         present(&state.onboarding,
                 permissions: permissions(microphone: .granted, accessibility: true),
                 readiness: .downloading(0.42), selectedStep: .shortcut)
-      case .onboardingModel:
+      case .onboardingModel,
+           .onboardingModelAccurate:
         state.onboardingCompleted = false
+        state.$health.withLock { $0.engine = state.settings.activeProfile.engine }
         present(&state.onboarding,
                 permissions: permissions(
                   microphone: .granted, accessibility: true, screenRecording: true,
@@ -378,6 +424,24 @@ enum PresentedWindow: Equatable {
            .settingsProfilesOverridden,
            .settingsProfilesOffline:
         break
+      case .settingsProfilesAccurate,
+           .settingsProfilesAccurateNoKey,
+           .settingsProfilesCustomCohere,
+           .settingsProfilesScribeRetired,
+           .settingsModelsAccurate:
+        state.$health.withLock { $0.engine = .cohere }
+      case .settingsProfilesAccurateMissing:
+        state.$health.withLock {
+          $0.engine = .cohere
+          $0.engineReadiness = .modelMissing
+        }
+      case .settingsProfilesAccurateDownloading:
+        state.$health.withLock {
+          $0.engine = .cohere
+          $0.engineReadiness = .downloading(0.42)
+        }
+      case .settingsProfilesCustomScribe:
+        state.$health.withLock { $0.engine = .scribe }
       case .settingsModels,
            .settingsProfilesHaikuRetired:
         break
@@ -387,11 +451,10 @@ enum PresentedWindow: Equatable {
       // The last dictation's cleanup was refused with this key.
       case .settingsProfilesRejected:
         state.$health.withLock {
-          _ = $0.rejectedKeys.insert(CredentialSlot(profile: .everyday, provider: .google))
+          _ = $0.rejectedKeys.insert(Credential(.google))
         }
-      // Most accurate with only its Google key: the engine is installed and cannot hear yet.
-      case .settingsProfilesAccurate,
-           .settingsModelsKeyMissing:
+      // Custom on Scribe without an ElevenLabs key: the speech leg is broken in Models.
+      case .settingsModelsKeyMissing:
         state.$health.withLock {
           $0.engine = .scribe
           $0.engineReadiness = .credentialMissing
@@ -527,10 +590,32 @@ enum PresentedWindow: Equatable {
            .settingsModels:
         return settings
       case .settingsProfilesAccurate,
-           .settingsModelsKeyMissing:
+           .settingsProfilesAccurateMissing,
+           .settingsProfilesAccurateDownloading,
+           .settingsProfilesAccurateNoKey,
+           .settingsModelsAccurate,
+           .onboardingWelcomeAccurate,
+           .onboardingModelAccurate:
         settings.profiles.active = .accurate
         return settings
-      // Upgraded from Everyday on Haiku, with a Google key Most accurate already holds.
+      case .settingsProfilesCustomCohere:
+        settings.profiles.active = .custom
+        settings.profiles.custom = CustomProfileSettings(
+          engine: .cohere, speech: nil, cleanupEnabled: true,
+          endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
+          model: "gemini-4-hydrogen", boostsVocabulary: true,
+        )
+        return settings
+      case .settingsProfilesCustomScribe,
+           .settingsModelsKeyMissing:
+        settings.profiles.active = .custom
+        settings.profiles.custom = CustomProfileSettings(
+          engine: .scribe, speech: nil, cleanupEnabled: true,
+          endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
+          model: "gemini-4-hydrogen", boostsVocabulary: true,
+        )
+        return settings
+      // Upgraded from Everyday on Haiku, with a Google key already held.
       case .settingsProfilesHaikuRetired:
         do {
           settings.profiles = try SettingsCoding.decode(
@@ -540,6 +625,16 @@ enum PresentedWindow: Equatable {
         } catch {
           preconditionFailure("The seeded Haiku settings are invalid: \(error)")
         }
+        return settings
+      // Upgraded from Most accurate on Scribe with Custom already configured.
+      case .settingsProfilesScribeRetired:
+        settings.profiles.active = .accurate
+        settings.profiles.custom = CustomProfileSettings(
+          engine: .parakeet, speech: nil, cleanupEnabled: true,
+          endpoint: URL(string: "https://gateway.example/v1"),
+          model: "gpt-oss-120b", boostsVocabulary: false,
+        )
+        settings.profiles.noteLegacyAccurateScribe()
         return settings
       case .settingsProfilesOffline,
            .settingsModelsStates,

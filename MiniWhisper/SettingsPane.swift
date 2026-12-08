@@ -147,7 +147,7 @@ private struct RepairRow: View {
   // MARK: Private
 
   private var presentation: Degradation.Presentation {
-    degradation.presentation
+    degradation.presentation(for: store.settingsPane.health.engine)
   }
 
   private var row: SettingsPaneFeature.Row {

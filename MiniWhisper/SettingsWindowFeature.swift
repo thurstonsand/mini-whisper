@@ -226,25 +226,19 @@ enum SettingsWindowFocus: Hashable {
         return .none
       case let .profiles(.downloadTapped(asset)):
         return .send(.models(.downloadTapped(asset)))
-      case let .models(.keyTapped(component)):
-        let profile: ProfileID
-        let field: ProfilesFeature.Field
-        switch component {
-        case .asset:
-          return .none
-        case .scribe:
-          profile = .accurate
-          field = .engineKey
-        case let .endpoint(id):
-          profile = id
-          field = .apiKey
+      case let .profiles(.keyTapped(credential)):
+        if state.models.storedKeys == nil, let stored = state.profiles.storedKeys {
+          state.models.storedKeys = stored
         }
-        state.selection = .profiles
+        state.selection = .models
         state.interaction.focus = .detail
-        return .concatenate(
-          .send(.profiles(.profileSelected(profile))),
-          .send(.profiles(.editTapped(field))),
-        )
+        return .send(.models(.editKeyTapped(credential)))
+      case let .models(.keyEditor(.presented(.delegate(.saved(credential, prefix))))):
+        state.profiles.storedKeys?[credential] = prefix
+        return .none
+      case let .models(.keyEditor(.presented(.delegate(.removed(credential))))):
+        state.profiles.storedKeys?[credential] = nil
+        return .none
       case let .focusChanged(focus):
         if state.interaction.focus != focus {
           state.interaction.focus = focus

@@ -42,7 +42,7 @@ struct OnboardingTryItPage: View {
   }
 
   private var addKeyTitle: String {
-    store.missingKeys.count == 1 ? "Add \(store.missingKeys[0].provider.displayName) Key…" : "Add Keys…"
+    store.missingKeys.count == 1 ? "Add \(store.missingKeys[0].displayName) Key…" : "Add Keys…"
   }
 
   private var keyIsDown: Bool {
@@ -106,7 +106,7 @@ struct OnboardingTryItPage: View {
       .disabled(true)
       .overlay(alignment: .bottomTrailing) {
         Label(
-          "No \(store.missingKeys.map(\.provider.displayName).joined(separator: " or ")) key",
+          "No \(store.missingKeys.map(\.displayName).joined(separator: " or ")) key",
           systemImage: "key",
         )
         .font(.callout)

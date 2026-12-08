@@ -1,3 +1,4 @@
+import AppSettings
 import ASREngine
 import AudioCapture
 @testable import MiniWhisper
@@ -62,7 +63,7 @@ struct DegradationTests {
   }
 
   @Test func `a degradation says what pressing it does and why`() {
-    let accessibility = Degradation.accessibilityDenied.presentation
+    let accessibility = Degradation.accessibilityDenied.presentation(for: .parakeet)
 
     #expect(accessibility.title == "Grant Accessibility Access…")
     #expect(accessibility.reason == "Required to start dictation and paste text")

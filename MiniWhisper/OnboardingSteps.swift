@@ -170,8 +170,8 @@ struct OnboardingWelcomePage: View {
         if !profile.credentials.isEmpty, !profile.isCustom {
           VStack(alignment: .leading, spacing: 2) {
             Text("Requires:")
-            ForEach(profile.credentials, id: \.self) { slot in
-              Text("\(slot.provider.displayName) key")
+            ForEach(profile.credentials, id: \.self) { credential in
+              Text("\(credential.displayName) key")
             }
           }
           .font(.callout)
@@ -206,7 +206,7 @@ struct OnboardingWelcomePage: View {
     case .offline:
       "The most private. Nothing leaves your Mac."
     case .accurate:
-      "The fewest mistakes, a little slower."
+      "The fewest mistakes. A larger download."
     case .cerebras:
       "Gets your words in the quickest."
     case .custom:
@@ -408,7 +408,7 @@ struct OnboardingKeysPage: View {
     .accessibilityLabel("API keys")
     .onChange(of: store.keyFailure) { _, failure in
       if let failure {
-        focus.wrappedValue = .keyField(failure.slot)
+        focus.wrappedValue = .keyField(failure.credential)
       }
     }
   }
@@ -416,35 +416,35 @@ struct OnboardingKeysPage: View {
   // MARK: Private
 
   private var title: String {
-    let slots = store.profile.credentials
-    return slots.count == 1 ? "Add your \(slots[0].provider.displayName) key" : "Add your keys"
+    let credentials = store.profile.credentials
+    return credentials.count == 1
+      ? "Add your \(credentials[0].displayName) key" : "Add your keys"
   }
 
-  @ViewBuilder private func keyRow(_ slot: CredentialSlot) -> some View {
-    let provider = slot.provider
-    if store.missingKeys.contains(slot) {
+  @ViewBuilder private func keyRow(_ credential: Credential) -> some View {
+    if store.missingKeys.contains(credential) {
       VStack(alignment: .leading, spacing: 6) {
-        Text("\(provider.displayName) key")
+        Text("\(credential.displayName) key")
           .font(.body)
-        Text(slot == store.profile
+        Text(credential == store.profile
           .engineCredential ? "Transcribes your audio." : "Cleans up your transcript.")
           .font(.callout)
           .foregroundStyle(.secondary)
         SecureField(
-          "\(provider.displayName) key",
+          "\(credential.displayName) key",
           text: Binding(
-            get: { store.keyDrafts[slot] ?? "" },
-            set: { store.send(.keyEdited(slot, $0)) },
+            get: { store.keyDrafts[credential] ?? "" },
+            set: { store.send(.keyEdited(credential, $0)) },
           ),
-          prompt: Text(provider.keyPrompt),
+          prompt: Text(credential.keyPrompt),
         )
         .textFieldStyle(.roundedBorder)
         .labelsHidden()
-        .focused(focus, equals: .keyField(slot))
+        .focused(focus, equals: .keyField(credential))
         .onSubmit { store.send(.keysContinueTapped) }
-        .accessibilityIdentifier(AccessibilityID.onboardingKeyField(provider))
-        .accessibilityLabel("\(provider.displayName) key")
-        if let failure = store.keyFailure, failure.slot == slot {
+        .accessibilityIdentifier(AccessibilityID.onboardingKeyField(credential))
+        .accessibilityLabel("\(credential.displayName) key")
+        if let failure = store.keyFailure, failure.credential == credential {
           Label(failure.message, systemImage: "exclamationmark.circle.fill")
             .font(.callout)
             .foregroundStyle(.red)
@@ -454,23 +454,23 @@ struct OnboardingKeysPage: View {
             .accessibilityLabel("Key error")
             .accessibilityValue(failure.message)
         }
-        if let url = provider.keysURL {
-          Link("Get a key from \(provider.displayName)", destination: url)
+        if let url = credential.keysURL {
+          Link("Get a key from \(credential.displayName)", destination: url)
             .font(.callout)
-            .focused(focus, equals: .keyHelp(slot))
-            .accessibilityIdentifier(AccessibilityID.onboardingKeyLink(provider))
+            .focused(focus, equals: .keyHelp(credential))
+            .accessibilityIdentifier(AccessibilityID.onboardingKeyLink(credential))
         }
       }
     } else {
       Label(
-        "\(provider.displayName) key saved in your Keychain",
+        "\(credential.displayName) key saved in your Keychain",
         systemImage: "checkmark.circle.fill",
       )
       .font(.body)
       .foregroundStyle(.green)
       .accessibilityElement(children: .ignore)
-      .accessibilityIdentifier(AccessibilityID.onboardingKeyField(provider))
-      .accessibilityLabel("\(provider.displayName) key")
+      .accessibilityIdentifier(AccessibilityID.onboardingKeyField(credential))
+      .accessibilityLabel("\(credential.displayName) key")
       .accessibilityValue("Saved")
     }
   }
@@ -488,15 +488,15 @@ struct OnboardingKeylessChoices: View {
     VStack(alignment: .leading, spacing: 8) {
       Text("or, without a key").font(.callout).foregroundStyle(.secondary)
       choice(
-        hostedSpeech ? "Use offline speech and cleanup" : "Use offline cleanup",
+        "Use offline cleanup",
         symbol: "lock.laptopcomputer", assets: store.settings.profiles.profile(.offline).assets,
         action: .useOfflineTapped,
       )
       .focused(focus, equals: .useOffline)
       .accessibilityIdentifier("miniwhisper.onboarding.keys.use-offline")
       choice(
-        hostedSpeech ? "Use offline speech, skip cleanup" : "Skip cleanup",
-        symbol: "waveform", assets: SpeechEngine.parakeet.assets, action: .useCustomTapped,
+        "Skip cleanup",
+        symbol: "waveform", assets: store.profile.engine.assets, action: .useCustomTapped,
       )
       .focused(focus, equals: .useCustom)
       .accessibilityIdentifier(AccessibilityID.onboardingKeysUseCustom)
@@ -504,10 +504,6 @@ struct OnboardingKeylessChoices: View {
   }
 
   // MARK: Private
-
-  private var hostedSpeech: Bool {
-    store.profile.engineCredential != nil
-  }
 
   private func choice(
     _ title: String, symbol: String, assets: [ModelAsset], action: OnboardingFeature.Action,
@@ -726,13 +722,20 @@ struct OnboardingModelPage: View {
       progressRow("Preparing Core ML models…", value: "Compiling")
     case .prewarming:
       VStack(alignment: .leading, spacing: 8) {
-        progressRow("Optimizing for this Mac…", value: "Prewarming")
-        SemanticText(
-          "The first specialization can take about 3–4 minutes. Keep \(Channel.name) open.",
-          identifier: AccessibilityID.onboardingModelStatus, label: "Model preparation information",
+        progressRow(
+          store.health.engine == .parakeet
+            ? "Optimizing for this Mac…" : "Loading \(engineName)…",
+          value: "Prewarming",
         )
-        .font(.callout)
-        .foregroundStyle(.secondary)
+        if store.health.engine == .parakeet {
+          SemanticText(
+            "The first specialization can take about 3–4 minutes. Keep \(Channel.name) open.",
+            identifier: AccessibilityID.onboardingModelStatus,
+            label: "Model preparation information",
+          )
+          .font(.callout)
+          .foregroundStyle(.secondary)
+        }
       }
     case let .failed(message):
       Label {

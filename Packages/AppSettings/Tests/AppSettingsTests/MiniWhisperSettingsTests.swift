@@ -144,7 +144,7 @@ struct MiniWhisperSettingsTests {
     #expect(profiles["active"] as? String == "everyday")
     #expect((profiles["overrides"] as? [String: Any])?.isEmpty == true)
     let custom = try #require(profiles["custom"] as? [String: Any])
-    #expect(Set(custom.keys) == ["boostsVocabulary", "cleanupEnabled"])
+    #expect(Set(custom.keys) == ["boostsVocabulary", "cleanupEnabled", "engine"])
     #expect(object["cleanupTimeout"] as? TimeInterval == CleanupConfiguration.defaultTimeout)
   }
 

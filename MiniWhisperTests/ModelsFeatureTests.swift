@@ -6,6 +6,7 @@ import Foundation
 import ModelLibrary
 import Sharing
 import Testing
+import TranscriptCleanup
 
 // MARK: - ModelsFeatureTests
 
@@ -26,14 +27,17 @@ import Testing
   @Test func `a model an engine is still loading cannot be deleted`() {
     var health = AppHealth()
     health.readinessByEngine[.parakeet] = .compiling
-    let state = ModelsFeature.State(
+    var loaded = ModelsFeature.State(
       settings: Shared(value: .defaults), health: Shared(value: health),
     )
-    var loaded = state
     loaded.assets = installed
     #expect(!loaded.isDeletable(.parakeet))
     #expect(loaded.isDeletable(.s1Mini))
-    #expect(loaded.rows == ProfileID.allCases.map(ModelsFeature.Row.profile) + [.asset(.s1Mini)])
+    #expect(
+      loaded.rows == ProfileID.allCases.map(ModelsFeature.Row.profile)
+        + [.asset(.cohere), .asset(.s1Mini)]
+        + loaded.services.map(ModelsFeature.Row.service),
+    )
   }
 
   @Test func `preview leaves the active profile intact and clears at the pane edge`() async {
@@ -80,11 +84,71 @@ import Testing
       state.component(leg, of: lineup.first { $0.id == id }!)
     }
     #expect(plug(.everyday, .speech) == .asset(.parakeet))
-    #expect(plug(.accurate, .speech) == .scribe)
+    #expect(plug(.everyday, .cleanup) == .service(Credential(.google)))
+    #expect(plug(.accurate, .speech) == .asset(.cohere))
+    #expect(plug(.accurate, .cleanup) == .service(Credential(.google)))
     #expect(plug(.offline, .cleanup) == .asset(.s1Mini))
-    #expect(plug(.cerebras, .cleanup) == .endpoint(.cerebras))
+    #expect(plug(.cerebras, .cleanup) == .service(Credential(.cerebras)))
     // Custom's cleanup starts off.
     #expect(plug(.custom, .cleanup) == nil)
+  }
+
+  @Test func `saving and removing a key in Models verifies, updates prefixes, and notifies the app`(
+  ) async {
+    let stored = TestBox<[Credential: String]>([:])
+    var health = AppHealth()
+    health.rejectedKeys = [Credential(.google)]
+    var state = ModelsFeature.State(
+      settings: Shared(value: .defaults), health: Shared(value: health),
+    )
+    state.storedKeys = [:]
+    let store = TestStore(initialState: state) { ModelsFeature() } withDependencies: {
+      $0.keychain.store = { secret, credential in stored.value[credential] = secret }
+      $0.keychain.delete = { credential in stored.value[credential] = nil }
+      $0.cleanup.verify = { _, apiKey in
+        apiKey == "AIza-bad" ? .failed(.httpStatus(code: 401, message: nil)) : .verified
+      }
+    }
+    store.exhaustivity = .off(showSkippedAssertions: false)
+
+    await store.send(.editKeyTapped(Credential(.google)))
+    #expect(store.state.keyEditor?.credential == Credential(.google))
+    #expect(store.state.keyEditor?.usedBy == ["Everyday", "Most accurate"])
+
+    await store.send(.keyEditor(.presented(.keyEdited("AIza-bad"))))
+    await store.send(.keyEditor(.presented(.saveTapped)))
+    await store.receive(.keyEditor(.presented(.verificationFailed("Invalid key."))))
+    #expect(stored.value.isEmpty)
+
+    await store.send(.keyEditor(.presented(.keyEdited("AIzaSyValidKey"))))
+    await store.send(.keyEditor(.presented(.saveTapped)))
+    await store.receive(.delegate(.keysChanged([Credential(.google)])))
+    await store.finish()
+
+    #expect(stored.value[Credential(.google)] == "AIzaSyValidKey")
+    #expect(store.state.storedKeys?[Credential(.google)] == "AIzaSy")
+    #expect(store.state.health.rejectedKeys.isEmpty)
+    #expect(store.state.keyEditor == nil)
+
+    await store.send(.editKeyTapped(Credential(.google)))
+    await store.send(.keyEditor(.presented(.removeTapped)))
+    await store.receive(.delegate(.keysChanged([Credential(.google)])))
+    await store.finish()
+
+    #expect(stored.value[Credential(.google)] == nil)
+    #expect(store.state.storedKeys?[Credential(.google)] == nil)
+  }
+
+  @Test func `opening the key editor before keys load populates storedPrefix once read`() async {
+    let store = modelsStore(assets: installed)
+    store.exhaustivity = .off(showSkippedAssertions: false)
+
+    await store.send(.editKeyTapped(Credential(.google)))
+    #expect(store.state.keyEditor?.storedPrefix == nil)
+
+    await store.send(.storedKeysRead([Credential(.google): "AIzaSy"]))
+    #expect(store.state.keyEditor?.storedPrefix == "AIzaSy")
+    #expect(store.state.keyEditor?.hasStoredKey == true)
   }
 
   @Test func `leaving the pane clears its preview and stops watching assets`() async {
@@ -98,7 +162,7 @@ import Testing
     }
 
     await store.send(.task)
-    await store.receive(.storedKeysRead([])) { $0.storedKeys = [] }
+    await store.receive(.storedKeysRead([:])) { $0.storedKeys = [:] }
     await store.send(.cursorHovered(.profile(.offline))) {
       $0.cursor = .profile(.offline)
       $0.previewProfile = .offline

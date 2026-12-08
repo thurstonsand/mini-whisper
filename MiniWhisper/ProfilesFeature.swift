@@ -27,11 +27,9 @@ private let profilesPaneLogger = Logger(
 
   /// What Save writes together, and what a failed Save can blame.
   enum Field: Hashable {
-    case engineKey
     case engineEndpoint
     case engineModel
     case endpoint
-    case apiKey
     case model
   }
 
@@ -58,10 +56,20 @@ private let profilesPaneLogger = Logger(
     case expandedContext
   }
 
+  enum RetirementAnswer: Equatable {
+    case acceptHydrogen
+    case keepHaiku
+    case acceptCohere
+    case keepScribe
+  }
+
   enum Target: Equatable {
     case profile
+    case engine
     case download(ModelAsset)
     case enabled
+    case engineKey
+    case apiKey
     case speechAdvanced
     case advanced
     case edit(Field)
@@ -108,20 +116,17 @@ private let profilesPaneLogger = Logger(
     let message: String
   }
 
-  /// What a Save proved, and what it stored to prove it.
+  /// What a Save proved. Endpoint and model are optional because Custom on Scribe may save speech
+  /// overrides while cleanup is unconfigured.
   struct Saved: Equatable {
-    let endpoint: URL
-    let model: String
-    let storedKeys: [CredentialSlot: String]
+    let endpoint: URL?
+    let model: String?
     var speech: HostedASREngine.Configuration?
   }
 
   /// The endpoint's facts while they are being changed. Nothing in here is anywhere else yet.
   struct Editor: Equatable {
     var endpointText: String
-    /// Empty keeps whatever key is stored; anything typed replaces it.
-    var keyText = ""
-    var engineKeyText = ""
     var engineEndpointText = ""
     var engineModel = ""
     var modelChoice: ModelChoice
@@ -183,9 +188,9 @@ private let profilesPaneLogger = Logger(
     /// it was rather than as typed text the moment the editor opens.
     @Shared(.modelListings) var modelListings: [String: [String]] = [:]
     var instructions: String
-    /// Enough of each stored key to recognise it, per slot. Read from the Keychain itself, never
+    /// Enough of each stored key to recognise it, per service. Read from the Keychain itself, never
     /// from settings, so the file and the keychain cannot disagree; nil until it has answered.
-    var storedKeys: [CredentialSlot: String]?
+    var storedKeys: [Credential: String]?
     var editor: Editor?
     var isCleanupExpanded = false
     var isSpeechExpanded = false
@@ -196,6 +201,7 @@ private let profilesPaneLogger = Logger(
     /// Return has to reach controls that only answer to a click or a first-responder change, and
     /// a view cannot be told to do the same thing twice by a value that stays the same.
     var profileActivation = 0
+    var engineActivation = 0
     var timeoutActivation = 0
     var reasoningActivation = 0
     /// Set by the app while a recording runs, which holds the profile picker still.
@@ -219,11 +225,11 @@ private let profilesPaneLogger = Logger(
       settings.activeProfile
     }
 
-    var credential: CredentialSlot? {
+    var credential: Credential? {
       profile.endpointLeg?.credential
     }
 
-    var engineCredential: CredentialSlot? {
+    var engineCredential: Credential? {
       profile.engineCredential
     }
 
@@ -268,19 +274,22 @@ private let profilesPaneLogger = Logger(
     }
 
     var showsSpeechConnection: Bool {
-      isSpeechExpanded || settings.profiles.scribeOverride != nil
+      isSpeechExpanded || settings.profiles.custom.speech != nil
     }
 
     var rows: [Row] {
       var rows: [Row] = [.profile]
-      if profile.engine.assets.contains(where: { assets[$0]?.isDownloadable == true }) {
+      if profile.isCustom || profile.engine
+        .assets
+        .contains(where: { assets[$0]?.isDownloadable == true })
+      {
         rows.append(.engine)
       }
       if engineCredential != nil {
         rows.append(.engineKey)
         rows += showsSpeechConnection ? [.engineEndpoint, .engineModel] : [.speechAdvanced]
       }
-      if profile.isCustom {
+      if profile.isCustom, profile.engine.supportsBoost {
         rows.append(.boostsVocabulary)
       }
       if profile.cleanup == .local, assets[.s1Mini]?.isDownloadable == true {
@@ -291,9 +300,15 @@ private let profilesPaneLogger = Logger(
       }
       if profile.endpointLeg != nil, isSetUp || editor != nil {
         if profile.isCustom {
-          rows += [.endpoint, .apiKey, .model]
+          rows.append(.endpoint)
+          if credential != nil, editor == nil {
+            rows.append(.apiKey)
+          }
+          rows.append(.model)
         } else {
-          rows.append(.apiKey)
+          if credential != nil {
+            rows.append(.apiKey)
+          }
           rows += showsCleanupConnection ? [.endpoint, .model] : [.advanced]
         }
         if editor?.modelChoice == .custom, showsCleanupConnection {
@@ -330,7 +345,7 @@ private let profilesPaneLogger = Logger(
       case .profile:
         return [.profile]
       case .engine:
-        return profile.engine
+        return (profile.isCustom ? [Target.engine] : []) + profile.engine
           .assets
           .filter { assets[$0]?.isDownloadable == true }
           .map(Target.download)
@@ -343,26 +358,26 @@ private let profilesPaneLogger = Logger(
       case .advanced:
         return [.advanced]
       case .engineKey:
-        return isEditing ? [.field(.engineKey)] : [.edit(.engineKey)]
+        return [.engineKey]
       case .engineEndpoint:
         if isEditing {
           return [.field(.engineEndpoint)]
         }
         return [.edit(.engineEndpoint)] +
-          (settings.profiles.scribeOverride?.endpoint != nil ? [.reset(.engineEndpoint)] : [])
+          (settings.profiles.custom.speech?.endpoint != nil ? [.reset(.engineEndpoint)] : [])
       case .engineModel:
         if isEditing {
           return [.field(.engineModel)]
         }
         return [.edit(.engineModel)] +
-          (settings.profiles.scribeOverride?.model != nil ? [.reset(.engineModel)] : [])
+          (settings.profiles.custom.speech?.model != nil ? [.reset(.engineModel)] : [])
       case .endpoint:
         if isEditing {
           return [.field(.endpoint)]
         }
         return [.edit(.endpoint)] + (profile.isEndpointOverridden ? [.reset(.endpoint)] : [])
       case .apiKey:
-        return isEditing ? [.field(.apiKey)] : [.edit(.apiKey)]
+        return [.apiKey]
       case .model:
         if isEditing {
           return [.field(.model), .loadModels]
@@ -398,9 +413,6 @@ private let profilesPaneLogger = Logger(
       case .endpoint,
            .model:
         isCleanupExpanded = true
-      case .engineKey,
-           .apiKey:
-        break
       }
     }
 
@@ -419,8 +431,8 @@ private let profilesPaneLogger = Logger(
           continue
         }
       }
-      if let slot = profile.engineCredential, let storedKeys, storedKeys[slot] == nil {
-        return .problem("Needs \(slot.provider.keyPhrase)")
+      if let credential = profile.engineCredential, let storedKeys, storedKeys[credential] == nil {
+        return .problem("Needs \(credential.keyPhrase)")
       }
       switch profile.cleanup {
       case .none:
@@ -434,12 +446,14 @@ private let profilesPaneLogger = Logger(
         if leg.model?.isEmpty != false {
           return .problem("Needs a model")
         }
-        // Custom's key is optional: plenty of endpoints on this Mac take none.
-        if leg.credential.provider != .endpoint, let storedKeys, storedKeys[leg.credential] == nil {
-          return .problem("Needs \(leg.credential.provider.keyPhrase)")
-        }
-        if health.rejectedKeys.contains(leg.credential) {
-          return .problem("Cleanup key rejected")
+        if let credential = leg.credential {
+          // Non-provider hosts may run locally without a key.
+          if !credential.isKeyOptional, let storedKeys, storedKeys[credential] == nil {
+            return .problem("Needs \(credential.keyPhrase)")
+          }
+          if health.rejectedKeys.contains(credential) {
+            return .problem("Cleanup key rejected")
+          }
         }
         return .ready
       }
@@ -466,16 +480,12 @@ private let profilesPaneLogger = Logger(
 
     func row(for field: Field) -> Row {
       switch field {
-      case .engineKey:
-        .engineKey
       case .engineEndpoint:
         .engineEndpoint
       case .engineModel:
         .engineModel
       case .endpoint:
         .endpoint
-      case .apiKey:
-        .apiKey
       case .model:
         editor?.modelChoice == .custom ? .customModel : .model
       }
@@ -485,8 +495,9 @@ private let profilesPaneLogger = Logger(
   enum Action: Equatable {
     case task
     case paneDisappeared
-    case storedKeysRead([CredentialSlot: String])
+    case storedKeysRead([Credential: String])
     case profileSelected(ProfileID)
+    case customEngineSelected(SpeechEngine)
     case enabledToggled(Bool)
     case boostsVocabularyToggled(Bool)
     case advancedRevealed
@@ -499,13 +510,11 @@ private let profilesPaneLogger = Logger(
     case screenRecordingRefreshed
     case screenRecordingObserved(Bool)
     case grantScreenRecordingTapped
-    case haikuRetirementAnswered(keepsHaiku: Bool)
-    case haikuKeyMoved(keepsHaiku: Bool)
+    case retirementAnswered(RetirementAnswer)
+    case keyTapped(Credential)
     case editTapped(Field)
     case resetTapped(Field)
     case endpointEdited(String)
-    case keyEdited(String)
-    case engineKeyEdited(String)
     case engineEndpointEdited(String)
     case engineModelEdited(String)
     case modelSelected(ModelChoice)
@@ -525,14 +534,6 @@ private let profilesPaneLogger = Logger(
     case pressRequested
     case cursorHovered(Row)
     case assetsUpdated([ModelAsset: AssetState])
-    case delegate(Delegate)
-
-    // MARK: Internal
-
-    enum Delegate: Equatable {
-      /// A key the app reads when it needs it only has to be noticed.
-      case keysStored(Set<CredentialSlot>)
-    }
   }
 
   @Dependency(\.asrEngine) var asrEngine
@@ -545,7 +546,7 @@ private let profilesPaneLogger = Logger(
     Reduce { state, action in
       switch action {
       case .task:
-        let slots = Set(state.settings.profiles.lineup.flatMap(\.credentialSlots))
+        let credentials = Set(state.settings.profiles.lineup.flatMap(\.allCredentials))
         let assets = Effect<Action>.run { send in
           for await states in modelLibrary.states() {
             await send(.assetsUpdated(states))
@@ -555,10 +556,10 @@ private let profilesPaneLogger = Logger(
         return .merge(assets, .concatenate(
           observeScreenRecording(),
           .run { send in
-            var stored: [CredentialSlot: String] = [:]
-            for slot in slots {
+            var stored: [Credential: String] = [:]
+            for credential in credentials {
               do {
-                stored[slot] = try keychain.read(slot).map(Self.prefix)
+                stored[credential] = try keychain.read(credential).map(KeyMask.prefix(of:))
               } catch {
                 profilesPaneLogger.error(
                   "Key unreadable: \(error.localizedDescription, privacy: .public)",
@@ -592,6 +593,25 @@ private let profilesPaneLogger = Logger(
         state.isCleanupExpanded = false
         state.isSpeechExpanded = false
         return .merge(discard, refreshListing(state))
+      case let .customEngineSelected(engine):
+        guard state.profile.isCustom, engine != state.settings.profiles.custom.engine else {
+          return .none
+        }
+        let discard = discardEditor(&state)
+        state.$settings.withLock { $0.profiles.custom.engine = engine }
+        state.isSpeechExpanded = false
+        let clamp = clampTarget(&state)
+        guard let credential = state.engineCredential, state.storedKeys?[credential] == nil else {
+          return .merge(discard, clamp)
+        }
+        let existing = state.storedKeys ?? [:]
+        return .merge(discard, clamp, .run { send in
+          var updated = existing
+          if let secret = try? keychain.read(credential) {
+            updated[credential] = KeyMask.prefix(of: secret)
+          }
+          await send(.storedKeysRead(updated))
+        })
       case .advancedRevealed:
         state.isCleanupExpanded = true
         state.cursor = Cursor(row: .endpoint)
@@ -637,54 +657,28 @@ private let profilesPaneLogger = Logger(
       // Every mode but Off waits on this button rather than asking when it is picked.
       case .grantScreenRecordingTapped:
         return .run { _ in await screenContext.requestScreenRecording() }
-      // Haiku's key follows it into Custom, or is forgotten with it. Settings change only once
-      // it has, so a failed move leaves the question standing rather than a Custom without a key.
-      // Switching reuses a Google key the user gave Most accurate, copied rather than shared, as
-      // keys belong to their profile.
-      case let .haikuRetirementAnswered(keepsHaiku):
-        let slot = keepsHaiku ? Self.customSlot : nil
-        return .run { send in
-          try keychain.adopt(HaikuRetirement.keyAccount, slot)
-          if !keepsHaiku, try keychain.read(Self.everydaySlot) == nil,
-             let google = try keychain.read(Self.accurateGoogleSlot)
-          {
-            try keychain.store(google, Self.everydaySlot)
+      // Keys are app-wide, so none of these moves a Keychain item.
+      case let .retirementAnswered(answer):
+        switch answer {
+        case .acceptHydrogen:
+          state.$settings.withLock { $0.profiles.acceptHydrogen() }
+          if state.storedKeys?[Credential(.google)] == nil {
+            return .send(.keyTapped(Credential(.google)))
           }
-          await send(.haikuKeyMoved(keepsHaiku: keepsHaiku))
-        } catch: { error, _ in
-          profilesPaneLogger.error(
-            "Haiku's key did not move: \(error.localizedDescription, privacy: .public)",
+          return .none
+        case .keepHaiku:
+          state.$settings.withLock { $0.profiles.keepHaikuInCustom() }
+          return .merge(
+            .send(.profileSelected(.custom)),
+            .run { _ in await screenContext.requestScreenRecording() },
           )
+        case .acceptCohere:
+          state.$settings.withLock { $0.profiles.acceptCohere() }
+          return .none
+        case .keepScribe:
+          state.$settings.withLock { $0.profiles.keepScribeInCustom() }
+          return .send(.profileSelected(.custom))
         }
-      // The pane then shows what is left to do: Custom running Haiku, Everyday ready on the key
-      // it was given, or Everyday asking for one.
-      case let .haikuKeyMoved(keepsHaiku):
-        state.$settings.withLock {
-          keepsHaiku ? $0.profiles.keepHaikuInCustom() : $0.profiles.acceptHydrogen()
-        }
-        let slot = keepsHaiku ? Self.customSlot : Self.everydaySlot
-        let stored = state.storedKeys ?? [:]
-        let readKey = Effect<Action>.run { send in
-          let key = try keychain.read(slot)
-          var keys = stored
-          keys[slot] = key.map(Self.prefix)
-          await send(.storedKeysRead(keys))
-          guard key != nil else {
-            await send(.editTapped(.apiKey))
-            return
-          }
-          await send(.delegate(.keysStored([slot])))
-        } catch: { error, _ in
-          profilesPaneLogger
-            .error("Key unreadable: \(error.localizedDescription, privacy: .public)")
-        }
-        guard keepsHaiku else {
-          return readKey
-        }
-        return .merge(
-          .concatenate(readKey, .send(.profileSelected(.custom))),
-          .run { _ in await screenContext.requestScreenRecording() },
-        )
       case let .editTapped(field):
         if state.editor == nil {
           state.editor = state.makeEditor()
@@ -695,36 +689,36 @@ private let profilesPaneLogger = Logger(
         return .none
       // A reset is an edit back to the factory value, so it is proven like any other.
       case let .resetTapped(field):
-        guard let factory = state.profile.factory else {
-          return .none
-        }
         state.revealConnection(for: field)
         var editor = state.makeEditor()
         switch field {
         case .engineEndpoint:
+          guard state.engineCredential != nil else {
+            return .none
+          }
           editor.engineEndpointText = HostedASREngine.Configuration.scribe.endpoint.absoluteString
         case .engineModel:
+          guard state.engineCredential != nil else {
+            return .none
+          }
           editor.engineModel = HostedASREngine.Configuration.scribe.model
         case .endpoint:
+          guard let factory = state.profile.factory else {
+            return .none
+          }
           editor.endpointText = factory.endpoint.absoluteString
         case .model:
+          guard let factory = state.profile.factory else {
+            return .none
+          }
           editor.modelChoice =
             editor.listedModels.contains(factory.model) ? .listed(factory.model) : .custom
           editor.customModel = factory.model
-        case .engineKey,
-             .apiKey:
-          preconditionFailure("A key has no factory value to reset to")
         }
         state.editor = editor
         return save(&state)
       case let .endpointEdited(text):
         state.editor?.endpointText = text
-        return .none
-      case let .keyEdited(text):
-        state.editor?.keyText = text
-        return .none
-      case let .engineKeyEdited(text):
-        state.editor?.engineKeyText = text
         return .none
       case let .engineEndpointEdited(text):
         state.editor?.engineEndpointText = text
@@ -739,7 +733,7 @@ private let profilesPaneLogger = Logger(
         state.editor?.customModel = text
         return .none
       case .loadModelsTapped:
-        guard let editor = state.editor, let slot = state.credential else {
+        guard let editor = state.editor else {
           return .none
         }
         guard let endpoint = EndpointAddress.conform(editor.endpointText) else {
@@ -749,9 +743,9 @@ private let profilesPaneLogger = Logger(
         state.editor?.listing = .loading
         let candidates = EndpointAddress.candidates(for: endpoint)
         let model = editor.resolvedModel
-        let typedKey = editor.keyText.typedSecret
+        let credential = Credential(endpoint: endpoint)
         return .run { send in
-          let apiKey = try typedKey ?? keychain.read(slot)
+          let apiKey = try keychain.read(credential)
           let outcome = await probe(candidates, model: model) { configuration in
             switch await cleanupClient.listModels(configuration, apiKey) {
             case let .models(models):
@@ -828,32 +822,30 @@ private let profilesPaneLogger = Logger(
         let id = state.profile.id
         let wasSetUp = state.isSetUp
         state.$settings.withLock {
-          $0.profiles.setEndpoint(saved.endpoint, for: id)
-          $0.profiles.setModel(saved.model, for: id)
+          if let endpoint = saved.endpoint, let model = saved.model {
+            $0.profiles.setEndpoint(endpoint, for: id)
+            $0.profiles.setModel(model, for: id)
+            // Setting Custom up is asking for its cleanup; turning it off later is a separate say.
+            if id == .custom, !wasSetUp {
+              $0.profiles.custom.cleanupEnabled = true
+            }
+          }
           if let speech = saved.speech {
             let factory = HostedASREngine.Configuration.scribe
-            $0.profiles.scribeOverride = speech == factory ? nil : EndpointOverride(
+            $0.profiles.custom.speech = speech == factory ? nil : EndpointOverride(
               endpoint: speech.endpoint == factory.endpoint ? nil : speech.endpoint,
               model: speech.model == factory.model ? nil : speech.model,
             )
           }
-          // Setting Custom up is asking for its cleanup; turning it off later is a separate say.
-          if id == .custom, !wasSetUp {
-            $0.profiles.custom.cleanupEnabled = true
-          }
         }
-        state.storedKeys = (state.storedKeys ?? [:]).merging(saved.storedKeys) { $1 }
-        // The endpoint just answered with this key, whatever the last dictation was told.
-        if let slot = state.credential {
-          state.$health.withLock { _ = $0.rejectedKeys.remove(slot) }
+        // The endpoint just answered with this credential, whatever the last dictation was told.
+        if let credential = state.credential {
+          state.$health.withLock { _ = $0.rejectedKeys.remove(credential) }
         }
         state.editor = nil
         state.editingField = nil
         _ = clampTarget(&state)
-        guard !saved.storedKeys.isEmpty else {
-          return .none
-        }
-        return .send(.delegate(.keysStored(Set(saved.storedKeys.keys))))
+        return .none
       case let .saveFailed(failure):
         guard state.editor?.isChecking == true else {
           return .none
@@ -898,10 +890,17 @@ private let profilesPaneLogger = Logger(
         case .profile:
           state.profileActivation += 1
           return .none
+        case .engine:
+          state.engineActivation += 1
+          return .none
         case let .download(asset):
           return .send(.downloadTapped(asset))
         case .enabled:
           return .send(.enabledToggled(!state.settings.profiles.custom.cleanupEnabled))
+        case .engineKey:
+          return state.engineCredential.map { .send(.keyTapped($0)) } ?? .none
+        case .apiKey:
+          return state.credential.map { .send(.keyTapped($0)) } ?? .none
         case .speechAdvanced:
           return .send(.speechAdvancedRevealed)
         case .advanced:
@@ -957,7 +956,7 @@ private let profilesPaneLogger = Logger(
         state.assets = assets
         return .none
       case .downloadTapped,
-           .delegate:
+           .keyTapped:
         return .none
       }
     }
@@ -988,14 +987,6 @@ private let profilesPaneLogger = Logger(
     case keys
   }
 
-  private static let customSlot = CredentialSlot(profile: .custom, provider: .endpoint)
-  private static let everydaySlot = CredentialSlot(profile: .everyday, provider: .google)
-  private static let accurateGoogleSlot = CredentialSlot(profile: .accurate, provider: .google)
-
-  private static func prefix(of key: String) -> String {
-    String(key.prefix(6))
-  }
-
   /// Save proves the endpoint, not a dictation, so it runs on the verification budget rather than
   /// the user's own time limit, and the prompt's instructions have no bearing on it.
   private static func configuration(endpoint: URL, model: String) -> CleanupConfiguration {
@@ -1019,8 +1010,8 @@ private let profilesPaneLogger = Logger(
     }
     if failure.rejectsKey {
       return sentKey
-        ? Failure(field: .apiKey, message: "Invalid key.")
-        : Failure(field: .apiKey, message: "This endpoint needs an API key.")
+        ? Failure(field: .endpoint, message: "Invalid key. Replace it in Models.")
+        : Failure(field: .endpoint, message: "This endpoint needs an API key. Add one in Models.")
     }
     switch failure {
     case .unreachable,
@@ -1049,11 +1040,11 @@ private let profilesPaneLogger = Logger(
     }
   }
 
-  /// Proves the draft, and only then stores it: the keys first, then the address and model the
-  /// endpoint answered at. A draft that does not answer leaves everything as it was. A stored key
-  /// was proven when it was stored, so only a typed one is checked.
+  /// Proves the draft, and only then stores it: the address and model the endpoint answered at.
+  /// When no key is stored yet for a service that asks for auth, the reachable address still saves
+  /// so the user can add its key in Models rather than hitting a deadlock.
   private func save(_ state: inout State) -> Effect<Action> {
-    guard var editor = state.editor, !editor.isChecking, let slot = state.credential else {
+    guard var editor = state.editor, !editor.isChecking else {
       return .none
     }
     func fail(_ field: Field, _ message: String) -> Effect<Action> {
@@ -1064,50 +1055,55 @@ private let profilesPaneLogger = Logger(
       state.cursor = Cursor(row: state.row(for: field))
       return .none
     }
-    guard let endpoint = EndpointAddress.conform(editor.endpointText) else {
-      return fail(.endpoint, "Enter an address like https://gateway.example/v1.")
-    }
-    let model = editor.resolvedModel
-    guard !model.isEmpty else {
-      return fail(.model, "Choose a model, or enter one.")
+    let hasCleanupDraft = state.isSetUp
+      || !editor.endpointText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || !editor.resolvedModel.isEmpty
+    var endpoint: URL?
+    var model: String?
+    if hasCleanupDraft {
+      guard let conformed = EndpointAddress.conform(editor.endpointText) else {
+        return fail(.endpoint, "Enter an address like https://gateway.example/v1.")
+      }
+      let resolved = editor.resolvedModel
+      guard !resolved.isEmpty else {
+        return fail(.model, "Choose a model, or enter one.")
+      }
+      editor.endpointText = conformed.absoluteString
+      endpoint = conformed
+      model = resolved
     }
     var speech: HostedASREngine.Configuration?
     if state.engineCredential != nil {
       guard let address = EndpointAddress.conform(editor.engineEndpointText) else {
         return fail(.engineEndpoint, "Enter the full speech-to-text URL.")
       }
-      let model = editor.engineModel.trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !model.isEmpty else {
+      let speechModel = editor.engineModel.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !speechModel.isEmpty else {
         return fail(.engineModel, "Enter a model ID.")
       }
       editor.engineEndpointText = address.absoluteString
-      editor.engineModel = model
-      speech = .init(endpoint: address, model: model)
+      editor.engineModel = speechModel
+      speech = .init(endpoint: address, model: speechModel)
+    }
+    guard endpoint != nil || speech != nil else {
+      return fail(.endpoint, "Enter an address like https://gateway.example/v1.")
     }
     let speechChanged = speech != nil && speech != state.settings.profiles.scribeConfiguration
-    editor.endpointText = endpoint.absoluteString
     editor.isChecking = true
     editor.failure = nil
     state.editor = editor
-    let engineSlot = state.engineCredential
-    let typedEngineKey = editor.engineKeyText.typedSecret
-    let typedKey = editor.keyText.typedSecret
-    let candidates = EndpointAddress.candidates(for: endpoint)
+    let cleanupEndpoint = endpoint
+    let cleanupModel = model
     return .run { [speech] send in
-      if let engineSlot, let speech {
-        let provider = engineSlot.provider.displayName
-        guard let engineKey = try typedEngineKey ?? keychain.read(engineSlot) else {
-          await send(.saveFailed(Failure(
-            field: .engineKey,
-            message: "Paste your \(provider) key.",
-          )))
-          return
-        }
-        if typedEngineKey != nil || speechChanged {
+      if let speech, speechChanged {
+        let speechCredential = Credential(endpoint: speech.endpoint)
+        if let engineKey = try keychain.read(speechCredential) {
           do {
             try await asrEngine.verifyHosted(speech, engineKey)
           } catch ASREngineError.credentialRejected {
-            await send(.saveFailed(Failure(field: .engineKey, message: "Invalid key.")))
+            await send(.saveFailed(Failure(
+              field: .engineEndpoint, message: "Invalid key. Replace it in Models.",
+            )))
             return
           } catch is URLError {
             await send(.saveFailed(Failure(
@@ -1124,23 +1120,24 @@ private let profilesPaneLogger = Logger(
             return
           } catch {
             profilesPaneLogger.error(
-              "Engine key check failed: \(error.localizedDescription, privacy: .public)",
+              "Engine endpoint check failed: \(error.localizedDescription, privacy: .public)",
             )
             await send(.saveFailed(Failure(
-              field: .engineKey, message: "Couldn’t check the key with \(provider).",
+              field: .engineEndpoint,
+              message: "Couldn’t check the speech endpoint.",
             )))
             return
           }
         }
       }
-      let apiKey = try typedKey ?? keychain.read(slot)
-      if apiKey == nil, slot.provider != .endpoint {
-        await send(.saveFailed(Failure(
-          field: .apiKey, message: "Paste your \(slot.provider.displayName) key.",
-        )))
+      guard let cleanupEndpoint, let cleanupModel else {
+        await send(.saveSucceeded(Saved(endpoint: nil, model: nil, speech: speech)))
         return
       }
-      let outcome = await probe(candidates, model: model) { configuration in
+      let cleanupCredential = Credential(endpoint: cleanupEndpoint)
+      let candidates = EndpointAddress.candidates(for: cleanupEndpoint)
+      let apiKey = try keychain.read(cleanupCredential)
+      let outcome = await probe(candidates, model: cleanupModel) { configuration in
         switch await cleanupClient.verify(configuration, apiKey) {
         case .verified:
           .answered(())
@@ -1152,43 +1149,31 @@ private let profilesPaneLogger = Logger(
       }
       switch outcome {
       case let .answered(base, _):
-        var stored: [CredentialSlot: String] = [:]
-        do {
-          if let engineSlot, let typedEngineKey {
-            try keychain.store(typedEngineKey, engineSlot)
-            stored[engineSlot] = Self.prefix(of: typedEngineKey)
-          }
-          if let typedKey {
-            try keychain.store(typedKey, slot)
-            stored[slot] = Self.prefix(of: typedKey)
-          }
-        } catch {
-          profilesPaneLogger.error(
-            "Key unstorable: \(error.localizedDescription, privacy: .public)",
-          )
-          await send(.saveFailed(Failure(
-            field: stored.isEmpty && typedEngineKey != nil ? .engineKey : .apiKey,
-            message: "Couldn’t store the key in the Keychain.",
-          )))
-          return
-        }
-        await send(.saveSucceeded(Saved(
-          endpoint: base,
-          model: model,
-          storedKeys: stored,
-          speech: speech,
-        )))
+        await send(.saveSucceeded(Saved(endpoint: base, model: cleanupModel, speech: speech)))
       case .cancelled:
         return
       case let .exhausted(failures):
+        if apiKey == nil,
+           let reachableBase = zip(candidates, failures).first(where: { $0.1.rejectsKey })?.0
+        {
+          await send(.saveSucceeded(
+            Saved(endpoint: reachableBase, model: cleanupModel, speech: speech),
+          ))
+          return
+        }
         await send(.saveFailed(
-          Self.failure(failures, endpoint: endpoint, model: model, sentKey: apiKey != nil),
+          Self.failure(
+            failures,
+            endpoint: cleanupEndpoint,
+            model: cleanupModel,
+            sentKey: apiKey != nil,
+          ),
         ))
       }
     } catch: { error, send in
       profilesPaneLogger.error("Key unreadable: \(error.localizedDescription, privacy: .public)")
       await send(.saveFailed(Failure(
-        field: .apiKey, message: "Couldn’t read the key from the Keychain.",
+        field: .endpoint, message: "Couldn’t read the key from the Keychain.",
       )))
     }
     .cancellable(id: CancelID.verification, cancelInFlight: true)
@@ -1223,14 +1208,16 @@ private let profilesPaneLogger = Logger(
   /// Refetches the active endpoint's listing behind the cached one, quietly: a gateway that cannot
   /// list its models has nothing to report to a user who never asked it to.
   private func refreshListing(_ state: State) -> Effect<Action> {
-    guard let leg = state.profile.endpointLeg, let endpoint = leg.endpoint else {
+    guard let leg = state.profile.endpointLeg, let endpoint = leg.endpoint,
+          let credential = leg.credential
+    else {
       return .none
     }
     let configuration = Self.configuration(endpoint: endpoint, model: leg.model ?? "")
     return .run { send in
-      let apiKey = (try? keychain.read(leg.credential)) ?? nil
-      // A factory endpoint will only refuse a request without its key.
-      if apiKey == nil, leg.credential.provider != .endpoint {
+      let apiKey = (try? keychain.read(credential)) ?? nil
+      // A known provider will only refuse a request without its key.
+      if apiKey == nil, !credential.isKeyOptional {
         return
       }
       guard case let .models(models) = await cleanupClient.listModels(configuration, apiKey),
@@ -1260,8 +1247,8 @@ private let profilesPaneLogger = Logger(
 }
 
 private extension Profile {
-  /// Every slot the profile could hold a key in, whether or not its cleanup is on.
-  var credentialSlots: [CredentialSlot] {
+  /// Every service the profile could hold a key for, whether or not its cleanup is on.
+  var allCredentials: [Credential] {
     [engineCredential, endpointLeg?.credential].compactMap(\.self)
   }
 }
@@ -1272,13 +1259,5 @@ private extension CleanupFailure {
       return true
     }
     return false
-  }
-}
-
-private extension String {
-  /// A pasted key, or nil when nothing new was typed.
-  var typedSecret: String? {
-    let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-    return trimmed.isEmpty ? nil : trimmed
   }
 }

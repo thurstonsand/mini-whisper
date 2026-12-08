@@ -177,10 +177,12 @@ public actor HostedASREngine {
     }
   }
 
-  /// Every vocabulary term Scribe will accept. Unlike the local sidecar, keyterms are not a
-  /// matter of the user's choice: they are this engine's way of hearing the dictionary at all.
+  /// Vocabulary terms Scribe will accept when vocabulary boosting is enabled.
   static func keyterms(_ dictionary: TranscriptionDictionary) -> [String] {
-    Array(
+    guard dictionary.boostsVocabulary else {
+      return []
+    }
+    return Array(
       dictionary.vocabulary
         .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         .filter { !$0.isEmpty && $0.count <= maximumKeytermLength }

@@ -45,8 +45,8 @@ extension ProfileSettings {
 
   var scribeConfiguration: HostedASREngine.Configuration {
     let factory = HostedASREngine.Configuration.scribe
-    return .init(endpoint: scribeOverride?.endpoint ?? factory.endpoint,
-                 model: scribeOverride?.model ?? factory.model)
+    return .init(endpoint: custom.speech?.endpoint ?? factory.endpoint,
+                 model: custom.speech?.model ?? factory.model)
   }
 }
 
@@ -72,6 +72,8 @@ extension SpeechEngine {
     switch self {
     case .parakeet:
       Channel.speechModel.identity
+    case .cohere:
+      LocalCohereEngine.identity
     case .scribe:
       HostedASREngine.identity
     }
@@ -84,15 +86,25 @@ extension ASREngineClient: DependencyKey {
   static let liveValue: Self = {
     @Shared(.settingsFile) var settings = MiniWhisperSettings.defaults
     let local = LocalASREngine(library: .live, speechModel: Channel.speechModel)
-    // Only Most accurate hears through Scribe, so its slot is the only one the engine reads.
+    let cohere = LocalCohereEngine(library: .live)
     let keychain = KeychainClient.liveValue
-    let scribeKey = CredentialSlot(profile: .accurate, provider: .elevenlabs)
-    let hosted = HostedASREngine(library: .live, apiKey: { try keychain.read(scribeKey) })
+    let sharedSettings = $settings
+    let hosted = HostedASREngine(library: .live, apiKey: {
+      let credential = sharedSettings.wrappedValue
+        .profiles
+        .custom
+        .speech?
+        .endpoint
+        .map(Credential.init(endpoint:)) ?? Credential(.elevenlabs)
+      return try keychain.read(credential)
+    })
     return Self(
       prepareInstalled: { engine in
         switch engine {
         case .parakeet:
           local.prepareInstalled()
+        case .cohere:
+          cohere.prepareInstalled()
         case .scribe:
           hosted.prepareInstalled()
         }
@@ -101,6 +113,8 @@ extension ASREngineClient: DependencyKey {
         switch engine {
         case .parakeet:
           local.installAndPrepare()
+        case .cohere:
+          cohere.installAndPrepare()
         case .scribe:
           hosted.installAndPrepare()
         }
@@ -109,6 +123,8 @@ extension ASREngineClient: DependencyKey {
         switch engine {
         case .parakeet:
           local.prepareInstalled()
+        case .cohere:
+          cohere.prepareInstalled()
         case .scribe:
           hosted.prepareInstalled()
         }
@@ -117,6 +133,8 @@ extension ASREngineClient: DependencyKey {
         switch engine {
         case .parakeet:
           await local.unload()
+        case .cohere:
+          await cohere.unload()
         case .scribe:
           await hosted.unload()
         }
@@ -131,6 +149,10 @@ extension ASREngineClient: DependencyKey {
         switch engine {
         case .parakeet:
           try await local.submit(
+            recording.samples, sampleRate: CanonicalRecording.sampleRate, dictionary: dictionary,
+          )
+        case .cohere:
+          try await cohere.submit(
             recording.samples, sampleRate: CanonicalRecording.sampleRate, dictionary: dictionary,
           )
         case .scribe:

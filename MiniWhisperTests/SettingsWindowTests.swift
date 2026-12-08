@@ -182,4 +182,27 @@ import Testing
     #expect(!move(96))
     #expect(move(108))
   }
+
+  @Test func `Edit in Models carries the stored key prefix on first visit`() async {
+    let settings = Shared(value: MiniWhisperSettings.defaults)
+    let health = Shared(value: AppHealth())
+    var state = SettingsWindowFeature.State(
+      selection: .profiles,
+      history: Shared(value: HistoryLog()),
+      settings: settings,
+      dictionary: Shared(value: .init()),
+      health: health,
+    )
+    state.profiles.storedKeys = [Credential(.google): "AIzaSy"]
+    let store = TestStore(initialState: state) { SettingsWindowFeature() }
+    store.exhaustivity = .off(showSkippedAssertions: false)
+
+    await store.send(.profiles(.keyTapped(Credential(.google))))
+    await store.receive(.models(.editKeyTapped(Credential(.google))))
+
+    #expect(store.state.selection == .models)
+    #expect(store.state.models.keyEditor?.credential == Credential(.google))
+    #expect(store.state.models.keyEditor?.storedPrefix == "AIzaSy")
+    #expect(store.state.models.keyEditor?.hasStoredKey == true)
+  }
 }

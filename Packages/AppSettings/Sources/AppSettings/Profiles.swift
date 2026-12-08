@@ -16,8 +16,9 @@ public enum ProfileID: String, CaseIterable, Codable, CodingKeyRepresentable, Ha
 
 // MARK: - SpeechEngine
 
-public enum SpeechEngine: CaseIterable, Hashable, Sendable {
+public enum SpeechEngine: String, CaseIterable, Codable, Hashable, Sendable {
   case parakeet
+  case cohere
   /// ElevenLabs Scribe v2, the one engine that hears audio somewhere other than this Mac.
   case scribe
 
@@ -27,9 +28,27 @@ public enum SpeechEngine: CaseIterable, Hashable, Sendable {
     switch self {
     case .parakeet:
       "Parakeet TDT v2"
+    case .cohere:
+      "Cohere Transcribe 2"
     case .scribe:
       "ElevenLabs Scribe v2"
     }
+  }
+
+  /// Whether recognition accepts dictionary biasing (CTC sidecar for Parakeet, keyterms for
+  /// Scribe).
+  public var supportsBoost: Bool {
+    switch self {
+    case .parakeet,
+         .scribe:
+      true
+    case .cohere:
+      false
+    }
+  }
+
+  public var isHosted: Bool {
+    self == .scribe
   }
 
   /// What the engine reads from the library. Every engine runs the gate first.
@@ -37,6 +56,8 @@ public enum SpeechEngine: CaseIterable, Hashable, Sendable {
     switch self {
     case .parakeet:
       [.gate, .parakeet]
+    case .cohere:
+      [.gate, .cohere]
     case .scribe:
       [.gate]
     }
@@ -73,13 +94,29 @@ public enum ScreenContextMode: String, CaseIterable, Codable, Sendable {
 
 // MARK: - CredentialProvider
 
-/// Who issued a key. It names the key in the pane and in onboarding; the slot it lives in belongs
-/// to the profile.
-public enum CredentialProvider: String, Equatable, Sendable {
+/// A known hosted service whose host maps to one app-wide Keychain account.
+public enum CredentialProvider: String, CaseIterable, Equatable, Hashable, Sendable {
   case elevenlabs
   case google
   case cerebras
-  case endpoint
+  case anthropic
+
+  // MARK: Lifecycle
+
+  public init?(host: String) {
+    switch host.lowercased() {
+    case "api.elevenlabs.io":
+      self = .elevenlabs
+    case "generativelanguage.googleapis.com":
+      self = .google
+    case "api.cerebras.ai":
+      self = .cerebras
+    case "api.anthropic.com":
+      self = .anthropic
+    default:
+      return nil
+    }
+  }
 
   // MARK: Public
 
@@ -91,8 +128,8 @@ public enum CredentialProvider: String, Equatable, Sendable {
       "Google"
     case .cerebras:
       "Cerebras"
-    case .endpoint:
-      "your endpoint"
+    case .anthropic:
+      "Anthropic"
     }
   }
 
@@ -105,8 +142,8 @@ public enum CredentialProvider: String, Equatable, Sendable {
       "a Google key"
     case .cerebras:
       "a Cerebras key"
-    case .endpoint:
-      "an API key"
+    case .anthropic:
+      "an Anthropic key"
     }
   }
 
@@ -118,46 +155,117 @@ public enum CredentialProvider: String, Equatable, Sendable {
       "AIza…"
     case .cerebras:
       "csk-…"
-    case .endpoint:
-      "Paste your key"
+    case .anthropic:
+      "sk-ant-…"
     }
   }
 
-  /// Where a factory profile's key is issued. Custom's endpoint is the user's own, so there is
-  /// nowhere to send them.
-  public var keysURL: URL? {
+  public var keysURL: URL {
     switch self {
     case .elevenlabs:
-      URL(string: "https://elevenlabs.io/app/settings/api-keys")
+      URL(string: "https://elevenlabs.io/app/settings/api-keys")!
     case .google:
-      URL(string: "https://aistudio.google.com/apikey")
+      URL(string: "https://aistudio.google.com/apikey")!
     case .cerebras:
-      URL(string: "https://cloud.cerebras.ai")
-    case .endpoint:
-      nil
+      URL(string: "https://cloud.cerebras.ai")!
+    case .anthropic:
+      URL(string: "https://console.anthropic.com/settings/keys")!
     }
   }
 }
 
-// MARK: - CredentialSlot
+// MARK: - CredentialService
 
-/// One Keychain item. A key belongs to the profile that uses it, so deleting, resetting, or
-/// leaving one profile unconfigured never reaches another.
-public struct CredentialSlot: Hashable, Sendable {
+/// Which service a key belongs to: one of the known providers or an arbitrary endpoint host.
+public enum CredentialService: Hashable, Sendable {
+  case provider(CredentialProvider)
+  case host(String)
+}
+
+// MARK: - Credential
+
+/// One app-wide Keychain item, resolved from an endpoint's host so every profile reaching the same
+/// service shares one key.
+public struct Credential: Hashable, Sendable {
   // MARK: Lifecycle
 
-  public init(profile: ProfileID, provider: CredentialProvider) {
-    self.profile = profile
-    self.provider = provider
+  public init(service: CredentialService) {
+    switch service {
+    case .provider:
+      self.service = service
+    case let .host(host):
+      let normalized = host.lowercased()
+      self.service = CredentialProvider(host: normalized).map(CredentialService.provider)
+        ?? .host(normalized)
+    }
+  }
+
+  public init(_ provider: CredentialProvider) {
+    service = .provider(provider)
+  }
+
+  public init(endpoint: URL) {
+    let rawHost = endpoint.host()?.lowercased() ?? ""
+    if let provider = CredentialProvider(host: rawHost) {
+      service = .provider(provider)
+    } else if !rawHost.isEmpty {
+      service = .host(rawHost)
+    } else {
+      service = .host(endpoint.absoluteString.lowercased())
+    }
   }
 
   // MARK: Public
 
-  public let profile: ProfileID
-  public let provider: CredentialProvider
+  public let service: CredentialService
+
+  public var provider: CredentialProvider? {
+    if case let .provider(provider) = service {
+      return provider
+    }
+    return nil
+  }
+
+  public var host: String? {
+    if case let .host(host) = service {
+      return host
+    }
+    return nil
+  }
 
   public var account: String {
-    "profile.\(profile.rawValue).\(provider.rawValue)"
+    switch service {
+    case let .provider(provider):
+      "credential.\(provider.rawValue)"
+    case let .host(host):
+      "credential.\(host)"
+    }
+  }
+
+  public var displayName: String {
+    switch service {
+    case let .provider(provider):
+      provider.displayName
+    case let .host(host):
+      host
+    }
+  }
+
+  public var keyPhrase: String {
+    provider?.keyPhrase ?? "an API key"
+  }
+
+  public var keyPrompt: String {
+    provider?.keyPrompt ?? "Paste your key"
+  }
+
+  public var keysURL: URL? {
+    provider?.keysURL
+  }
+
+  /// Only known public services require a key; a self-hosted or local gateway may accept none.
+  public var isKeyOptional: Bool {
+    provider == nil
   }
 }
 
@@ -169,7 +277,7 @@ public struct EndpointLeg: Equatable, Sendable {
   public let endpoint: URL?
   public let model: String?
   public let reasoningEffort: ReasoningEffort
-  public let credential: CredentialSlot
+  public let credential: Credential?
 }
 
 // MARK: - CleanupLeg
@@ -203,7 +311,7 @@ public struct Profile: Equatable, Identifiable, Sendable {
   public let symbol: String
   public let engine: SpeechEngine
   /// The key a hosted engine sends audio with. Nil for an engine that runs on this Mac.
-  public let engineCredential: CredentialSlot?
+  public let engineCredential: Credential?
   /// Whether recognition itself is biased toward the dictionary. Off wherever an LLM reads the
   /// DICTIONARY block, because there the sidecar only adds traps.
   public let boostsVocabulary: Bool
@@ -222,12 +330,18 @@ public struct Profile: Equatable, Identifiable, Sendable {
     id == .custom
   }
 
-  /// Every key the profile needs, engine first.
-  public var credentials: [CredentialSlot] {
-    guard case let .endpoint(leg) = cleanup else {
-      return [engineCredential].compactMap(\.self)
+  /// Every key the profile needs, engine first, deduplicated when both legs share a host.
+  public var credentials: [Credential] {
+    var result: [Credential] = []
+    if let engineCredential {
+      result.append(engineCredential)
     }
-    return [engineCredential, leg.credential].compactMap(\.self)
+    if case let .endpoint(leg) = cleanup, let credential = leg.credential,
+       !result.contains(credential)
+    {
+      result.append(credential)
+    }
+    return result
   }
 
   /// Every model the profile needs on disk.
@@ -271,11 +385,26 @@ public struct EndpointOverride: Codable, Equatable, Sendable {
 public struct CustomProfileSettings: Codable, Equatable, Sendable {
   // MARK: Lifecycle
 
-  public init(cleanupEnabled: Bool, endpoint: URL?, model: String?, boostsVocabulary: Bool) {
+  public init(
+    engine: SpeechEngine = .parakeet, speech: EndpointOverride? = nil,
+    cleanupEnabled: Bool, endpoint: URL?, model: String?, boostsVocabulary: Bool,
+  ) {
+    self.engine = engine
+    self.speech = speech
     self.cleanupEnabled = cleanupEnabled
     self.endpoint = endpoint
     self.model = model
     self.boostsVocabulary = boostsVocabulary
+  }
+
+  public init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    engine = try container.decodeIfPresent(SpeechEngine.self, forKey: .engine) ?? .parakeet
+    speech = try container.decodeIfPresent(EndpointOverride.self, forKey: .speech)
+    cleanupEnabled = try container.decodeIfPresent(Bool.self, forKey: .cleanupEnabled) ?? false
+    endpoint = try container.decodeIfPresent(URL.self, forKey: .endpoint)
+    model = try container.decodeIfPresent(String.self, forKey: .model)
+    boostsVocabulary = try container.decodeIfPresent(Bool.self, forKey: .boostsVocabulary) ?? true
   }
 
   // MARK: Public
@@ -283,13 +412,27 @@ public struct CustomProfileSettings: Codable, Equatable, Sendable {
   /// With cleanup off, nothing reads the DICTIONARY block, so the sidecar is the whole vocabulary
   /// story and starts on.
   public static let defaults = CustomProfileSettings(
-    cleanupEnabled: false, endpoint: nil, model: nil, boostsVocabulary: true,
+    engine: .parakeet, speech: nil, cleanupEnabled: false, endpoint: nil, model: nil,
+    boostsVocabulary: true,
   )
 
+  public var engine: SpeechEngine
+  public var speech: EndpointOverride?
   public var cleanupEnabled: Bool
   public var endpoint: URL?
   public var model: String?
   public var boostsVocabulary: Bool
+
+  // MARK: Private
+
+  private enum CodingKeys: String, CodingKey {
+    case engine
+    case speech
+    case cleanupEnabled
+    case endpoint
+    case model
+    case boostsVocabulary
+  }
 }
 
 // MARK: - ProfileSettings
@@ -313,14 +456,30 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
   public var active: ProfileID
   public private(set) var overrides: [ProfileID: EndpointOverride]
   public var custom: CustomProfileSettings
-  public var scribeOverride: EndpointOverride?
   /// Each profile's reasoning effort, where the user chose one other than the profile's own:
   /// the factory's for a factory profile, letting the model decide for Custom.
   public private(set) var reasoning: [ProfileID: ReasoningEffort] = [:]
   /// Each profile's Expanded context, where the user chose one other than the default.
   public private(set) var screenContext: [ProfileID: ScreenContextMode] = [:]
-  /// Set while a user upgraded from Everyday on Claude Haiku has not yet chosen what replaces it.
-  public private(set) var haikuRetirement: HaikuRetirement?
+  /// Set while an upgraded profile has not yet been answered (Haiku → Gemini or Scribe → Cohere).
+  public private(set) var retirement: ProfileRetirement?
+  /// A legacy `scribeOverride` decoded from an older settings file, held in memory until startup
+  /// Keychain migration carries it into `ScribeRetirement` (if active on Most accurate).
+  public private(set) var legacyScribeOverride: EndpointOverride?
+
+  public var haikuRetirement: HaikuRetirement? {
+    if case let .haiku(retired) = retirement {
+      return retired
+    }
+    return nil
+  }
+
+  public var scribeRetirement: ScribeRetirement? {
+    if case let .scribe(retired) = retirement {
+      return retired
+    }
+    return nil
+  }
 
   public var lineup: [Profile] {
     ProfileID.allCases.map(profile)
@@ -344,25 +503,39 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
       let leg = EndpointLeg(
         endpoint: custom.endpoint, model: custom.model,
         reasoningEffort: reasoning[id] ?? ownReasoningEffort(id),
-        credential: CredentialSlot(profile: id, provider: .endpoint),
+        credential: custom.endpoint.map(Credential.init(endpoint:)),
       )
+      let engineCredential: Credential? =
+        if custom.engine.isHosted {
+          custom.speech?.endpoint.map(Credential.init(endpoint:)) ?? Credential(.elevenlabs)
+        } else {
+          nil
+        }
       return Profile(
         id: id, name: definition.name, tagline: definition.tagline, symbol: definition.symbol,
-        engine: .parakeet, engineCredential: nil, boostsVocabulary: custom.boostsVocabulary,
+        engine: custom.engine, engineCredential: engineCredential,
+        boostsVocabulary: custom.engine.supportsBoost && custom.boostsVocabulary,
         cleanup: custom.cleanupEnabled ? .endpoint(leg) : .none, endpointLeg: leg,
         factory: nil, isEndpointOverridden: false, isModelOverridden: false,
       )
     }
     let override = overrides[id]
+    let resolvedEndpoint = override?.endpoint ?? factory.endpoint
     let leg = EndpointLeg(
-      endpoint: override?.endpoint ?? factory.endpoint, model: override?.model ?? factory.model,
+      endpoint: resolvedEndpoint, model: override?.model ?? factory.model,
       reasoningEffort: reasoning[id] ?? ownReasoningEffort(id),
-      credential: CredentialSlot(profile: id, provider: factory.provider),
+      credential: Credential(endpoint: resolvedEndpoint),
     )
+    let engineCredential: Credential? =
+      if let provider = definition.engineProvider {
+        Credential(provider)
+      } else {
+        nil
+      }
     return Profile(
       id: id, name: definition.name, tagline: definition.tagline, symbol: definition.symbol,
       engine: definition.engine,
-      engineCredential: definition.engineProvider.map { CredentialSlot(profile: id, provider: $0) },
+      engineCredential: engineCredential,
       boostsVocabulary: false, cleanup: .endpoint(leg), endpointLeg: leg,
       factory: factory, isEndpointOverridden: override?.endpoint != nil,
       isModelOverridden: override?.model != nil,
@@ -410,18 +583,57 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
       preconditionFailure("No Haiku setup is waiting to be kept")
     }
     custom = CustomProfileSettings(
-      cleanupEnabled: true, endpoint: retired.endpoint, model: retired.model,
-      boostsVocabulary: false,
+      engine: .parakeet, speech: nil, cleanupEnabled: true, endpoint: retired.endpoint,
+      model: retired.model, boostsVocabulary: false,
     )
     setReasoningEffort(retired.reasoningEffort, for: .custom)
     setScreenContextMode(.screenshot, for: .custom)
-    haikuRetirement = nil
+    retirement = nil
   }
 
   /// Everyday stays on Hydrogen, and the Haiku setup is forgotten.
   public mutating func acceptHydrogen() {
     precondition(haikuRetirement != nil, "No Haiku setup is waiting to be replaced")
-    haikuRetirement = nil
+    retirement = nil
+  }
+
+  /// Recorded once when Keychain migration finds legacy `profile.accurate.elevenlabs` while Most
+  /// accurate is active.
+  public mutating func noteLegacyAccurateScribe() {
+    guard active == .accurate, retirement == nil else {
+      legacyScribeOverride = nil
+      return
+    }
+    retirement = .scribe(ScribeRetirement(speech: legacyScribeOverride))
+    legacyScribeOverride = nil
+  }
+
+  /// Most accurate's Scribe setup goes on in Custom (replacing what Custom had), with Google
+  /// cleanup, reasoning Off, vocabulary boosting on (`keyterms`), and Most accurate's Expanded
+  /// context carried over. Activating Custom is the caller's.
+  public mutating func keepScribeInCustom() {
+    guard let retired = scribeRetirement else {
+      preconditionFailure("No Scribe setup is waiting to be kept")
+    }
+    let accurate = profile(.accurate)
+    let factory = Self.definition(.accurate).factory!
+    custom = CustomProfileSettings(
+      engine: .scribe, speech: retired.speech, cleanupEnabled: true,
+      endpoint: accurate.endpointLeg?.endpoint ?? factory.endpoint,
+      model: accurate.endpointLeg?.model ?? factory.model,
+      boostsVocabulary: true,
+    )
+    setReasoningEffort(reasoning[.accurate] ?? .off, for: .custom)
+    setScreenContextMode(screenContextMode(for: .accurate), for: .custom)
+    retirement = nil
+    legacyScribeOverride = nil
+  }
+
+  /// Most accurate moves onto Cohere Transcribe 2, and the Scribe retirement question is cleared.
+  public mutating func acceptCohere() {
+    precondition(scribeRetirement != nil, "No Scribe setup is waiting to be replaced")
+    retirement = nil
+    legacyScribeOverride = nil
   }
 
   // MARK: Private
@@ -457,8 +669,8 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     case .accurate:
       Definition(
         name: "Most accurate",
-        tagline: "The fewest mistakes. Your audio goes to ElevenLabs, transcripts to Google.",
-        symbol: "scope", engine: .scribe, engineProvider: .elevenlabs,
+        tagline: "The fewest mistakes. Speech stays on this Mac; transcripts go to Google.",
+        symbol: "scope", engine: .cohere,
         factory: FactoryEndpoint(
           endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")!,
           model: "gemini-4-hydrogen", reasoningEffort: .off, provider: .google,
@@ -508,6 +720,7 @@ extension ProfileSettings {
     case scribeOverride
     case reasoning
     case screenContext
+    case retirement
     case haikuRetirement
   }
 
@@ -528,18 +741,26 @@ extension ProfileSettings {
     ) ?? [:]
     custom = try container.decodeIfPresent(CustomProfileSettings.self, forKey: .custom)
       ?? .defaults
-    scribeOverride = try container.decodeIfPresent(EndpointOverride.self, forKey: .scribeOverride)
-    haikuRetirement = try container.decodeIfPresent(
-      HaikuRetirement.self, forKey: .haikuRetirement,
+    legacyScribeOverride = try container.decodeIfPresent(
+      EndpointOverride.self, forKey: .scribeOverride,
     )
+    if let decoded = try container.decodeIfPresent(ProfileRetirement.self, forKey: .retirement) {
+      retirement = decoded
+    } else if let haiku = try container.decodeIfPresent(
+      HaikuRetirement.self, forKey: .haikuRetirement,
+    ) {
+      retirement = .haiku(haiku)
+    } else {
+      retirement = nil
+    }
     let active = try container.decodeIfPresent(String.self, forKey: .active)
     if active == HaikuRetirement.profileID {
       self.active = .everyday
-      haikuRetirement = HaikuRetirement(
+      retirement = .haiku(HaikuRetirement(
         endpoint: haikuOverride?.endpoint ?? HaikuRetirement.endpoint,
         model: haikuOverride?.model ?? HaikuRetirement.model,
         reasoningEffort: haikuReasoning ?? .modelDecides,
-      )
+      ))
     } else if let active {
       guard let id = ProfileID(rawValue: active) else {
         throw DecodingError.dataCorruptedError(
@@ -550,6 +771,20 @@ extension ProfileSettings {
     } else {
       self.active = .everyday
     }
+  }
+
+  public func encode(to encoder: Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(active, forKey: .active)
+    try container.encode(overrides, forKey: .overrides)
+    try container.encode(custom, forKey: .custom)
+    if !reasoning.isEmpty {
+      try container.encode(reasoning, forKey: .reasoning)
+    }
+    if !screenContext.isEmpty {
+      try container.encode(screenContext, forKey: .screenContext)
+    }
+    try container.encodeIfPresent(retirement, forKey: .retirement)
   }
 
   private static func keyedByProfile<Value>(
@@ -565,6 +800,30 @@ extension ProfileSettings {
       return (id, value)
     })
   }
+}
+
+// MARK: - ProfileRetirement
+
+/// One-time migration prompts persisted in settings until answered.
+public enum ProfileRetirement: Codable, Equatable, Sendable {
+  case haiku(HaikuRetirement)
+  case scribe(ScribeRetirement)
+}
+
+// MARK: - ScribeRetirement
+
+/// Most accurate ran on ElevenLabs Scribe v2 until Cohere Transcribe 2 replaced it. Raised when
+/// Keychain migration finds `profile.accurate.elevenlabs` while Most accurate is active.
+public struct ScribeRetirement: Codable, Equatable, Sendable {
+  // MARK: Lifecycle
+
+  public init(speech: EndpointOverride? = nil) {
+    self.speech = speech
+  }
+
+  // MARK: Public
+
+  public let speech: EndpointOverride?
 }
 
 // MARK: - HaikuRetirement
@@ -590,7 +849,7 @@ public struct HaikuRetirement: Codable, Equatable, Sendable {
 public struct CleanupTarget: Equatable, Sendable {
   // MARK: Lifecycle
 
-  public init(configuration: CleanupConfiguration, credential: CredentialSlot?) {
+  public init(configuration: CleanupConfiguration, credential: Credential?) {
     self.configuration = configuration
     self.credential = credential
   }
@@ -599,7 +858,7 @@ public struct CleanupTarget: Equatable, Sendable {
 
   public let configuration: CleanupConfiguration
   /// Nil when the pass runs on this Mac and needs no key.
-  public let credential: CredentialSlot?
+  public let credential: Credential?
 
   /// S1-mini, as History records it: the endpoint names the pinned artifact that ran rather
   /// than anywhere a request was sent, because nothing was.

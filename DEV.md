@@ -46,7 +46,7 @@ On a Mac without a usable microphone, such as one with its lid closed, real dict
 
 - `MiniWhisper/` — SwiftUI app target (thin shell, NSStatusItem menu, TCA features and clients)
 - `Packages/AudioCapture` — AVAudioEngine mic capture, input-device selection and observation, canonical whole-utterance accumulation, level metering
-- `Packages/ASREngine` — the gate, the local (Parakeet) and hosted (Scribe) engines, vocabulary boost and corrections
+- `Packages/ASREngine` — the gate, the local engines (Parakeet via FluidAudio, Cohere Transcribe 2 via pinned `transcribe.cpp` xcframework) and hosted engine (Scribe), vocabulary boost and corrections
 - `Packages/ModelLibrary` — pinned model assets: per-asset resumable download, validation, provenance, and deletion
 - `Packages/LocalCleanup` — S1-mini in process through the pinned llama.cpp xcframework
 - `Packages/SpeechDictionary` — the `dictionary.json` entry model and codec

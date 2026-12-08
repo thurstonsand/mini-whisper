@@ -80,7 +80,7 @@ import SwiftUI
     }
 
     store.send(.task)
-    askAboutHaikuOnceStarted()
+    askAboutRetirementOnceStarted()
 
     if ProcessInfo.processInfo.environment["MINIWHISPER_BENCHMARK_ACTIVATION"] == "1" {
       _ = Task {
@@ -105,6 +105,26 @@ import SwiftUI
       return
     }
     store.send(.applicationBecameActive)
+  }
+
+  /// Release in-process ggml/Metal models before `exit()` runs C++ static destructors; ggml-metal
+  /// asserts that every residency set is gone when its static device vector tears down.
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    guard isDrivingTheRealApp, agentScene == nil else {
+      return .terminateNow
+    }
+    Task.detached {
+      await ASREngineClient.liveValue.unload(.cohere)
+      await CleanupClient.liveValue.unloadLocal()
+      let mainRunLoop = CFRunLoopGetMain()
+      CFRunLoopPerformBlock(mainRunLoop, CFRunLoopMode.commonModes.rawValue) {
+        MainActor.assumeIsolated {
+          sender.reply(toApplicationShouldTerminate: true)
+        }
+      }
+      CFRunLoopWakeUp(mainRunLoop)
+    }
+    return .terminateLater
   }
 
   func presentAbout() {
@@ -133,13 +153,13 @@ import SwiftUI
     agentScene != nil || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
   }
 
-  /// An upgrade from Everyday on Claude Haiku asks what replaces it in the pane that answers it.
-  private func askAboutHaikuOnceStarted() {
-    guard store.asksAboutHaiku else {
+  /// An upgrade from a retired profile asks what replaces it in the pane that answers it.
+  private func askAboutRetirementOnceStarted() {
+    guard store.asksAboutRetirement else {
       withObservationTracking {
-        _ = store.asksAboutHaiku
+        _ = store.asksAboutRetirement
       } onChange: { [weak self] in
-        Task { @MainActor in self?.askAboutHaikuOnceStarted() }
+        Task { @MainActor in self?.askAboutRetirementOnceStarted() }
       }
       return
     }

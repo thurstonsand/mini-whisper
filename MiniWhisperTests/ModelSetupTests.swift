@@ -197,6 +197,44 @@ import TranscriptCleanup
     await store.finish()
   }
 
+  @Test func `startup holds off downloading Cohere while Scribe retirement is unanswered`() async {
+    var settings = MiniWhisperSettings.defaults
+    settings.profiles.active = .accurate
+    settings.profiles.noteLegacyAccurateScribe()
+    let installs = SynchronousCounter()
+    let store = TestStore(initialState: AppFeature.State(settings: Shared(value: settings))) {
+      AppFeature()
+    } withDependencies: {
+      $0.accessibilityPermission.hasPermission = { true }
+      $0.hotkeyListener.events = { _ in AsyncStream { $0.finish() } }
+      $0.modelDownloadConsent.markConsented = {}
+      $0.asrEngine.installAndPrepare = { _ in
+        installs.increment()
+        return AsyncStream { $0.finish() }
+      }
+    }
+    store.exhaustivity = .off(showSkippedAssertions: false)
+
+    await store.send(
+      .startupResolved(
+        AppFeature.StartupFacts(
+          onboardingCompleted: true, modelDownloadConsented: true,
+          permissions: OnboardingPermissionStatuses(
+            microphoneStatus: .granted, hasAccessibilityPermission: true, hasScreenRecording: false,
+          ),
+          engineReadiness: .modelMissing,
+        ),
+      ),
+    )
+    #expect(installs.value == 0)
+    #expect(store.state.asksAboutRetirement)
+
+    await store.send(.settingsWindow(.profiles(.retirementAnswered(.acceptCohere))))
+    #expect(installs.value == 1)
+    #expect(!store.state.asksAboutRetirement)
+    await store.finish()
+  }
+
   /// Downloads are independent of the profile choice: choosing another card starts and stops
   /// nothing, and the download that was running reports to the end.
   @Test func `switching profiles mid-download leaves the download running`() async {
@@ -290,13 +328,13 @@ import TranscriptCleanup
   }
 
   @Test(arguments: [OnboardingFeature.Action.useCustomTapped, .useOfflineTapped])
-  func `leaving hosted speech without keys downloads the chosen on device stack`(
+  func `skipping cleanup keeps the chosen engine while offline switches to Parakeet plus S1-mini`(
     action: OnboardingFeature.Action,
   ) async {
     var initial = state(engineReadiness: .modelMissing)
     initial.$settings.withLock { $0.profiles.active = .accurate }
     initial.$health.withLock {
-      $0.engine = .scribe
+      $0.engine = .cohere
       $0.engineReadiness = .ready
     }
     initial.onboarding.isPresented = true
@@ -322,9 +360,16 @@ import TranscriptCleanup
     await store.send(.onboarding(action))
     await store.finish()
 
-    #expect(store.state.health.engine == .parakeet)
-    #expect(engines.value == [.parakeet])
-    #expect(assets.value == (action == .useOfflineTapped ? [.s1Mini] : []))
+    if action == .useCustomTapped {
+      #expect(store.state.settings.profiles.custom.engine == .cohere)
+      #expect(store.state.health.engine == .cohere)
+      #expect(engines.value.isEmpty)
+      #expect(assets.value.isEmpty)
+    } else {
+      #expect(store.state.health.engine == .parakeet)
+      #expect(engines.value == [.parakeet])
+      #expect(assets.value == [.s1Mini])
+    }
     #expect(store.state.onboarding.selectedStep == nil)
     #expect(store.state.onboarding.missingKeys.isEmpty)
     #expect(store.state.onboarding.hasCompletedShortcut)
@@ -361,7 +406,7 @@ import TranscriptCleanup
   /// The Keychain is what says whether the profile can clean, so a key saved in the pane lifts
   /// the degradation and choosing a profile without one raises it.
   @Test func `the active factory profile's cleanup key decides the degradation`() async {
-    let keys = TestBox<[CredentialSlot: String]>([:])
+    let keys = TestBox<[Credential: String]>([:])
     let store = TestStore(initialState: state(engineReadiness: .ready)) {
       AppFeature()
     } withDependencies: {
@@ -373,9 +418,9 @@ import TranscriptCleanup
     await store.send(.settingsWindow(.profiles(.profileSelected(.cerebras))))
     #expect(store.state.health.missingCleanupKey == .cerebras)
 
-    let slot = CredentialSlot(profile: .cerebras, provider: .cerebras)
-    keys.value[slot] = "csk-key"
-    await store.send(.settingsWindow(.profiles(.delegate(.keysStored([slot])))))
+    let credential = Credential(.cerebras)
+    keys.value[credential] = "csk-key"
+    await store.send(.settingsWindow(.models(.delegate(.keysChanged([credential])))))
     #expect(store.state.health.missingCleanupKey == nil)
 
     // Custom's cleanup is optional, so its missing key never stops a raw dictation.
@@ -383,12 +428,14 @@ import TranscriptCleanup
     #expect(store.state.health.missingCleanupKey == nil)
   }
 
-  /// Choosing Most accurate asks Scribe whether it can hear, and the Parakeet download that was
+  /// Choosing Custom on Scribe asks Scribe whether it can hear, and the Parakeet download that was
   /// running keeps reporting to Parakeet: none of it reaches the engine now in use.
   @Test func `a download that outlives its profile never speaks for the new one`() async {
     let (parakeet, parakeetUpdates) = AsyncStream.makeStream(of: EngineReadiness.self)
     let sounds = TestBox<Int>(0)
-    let store = TestStore(initialState: state(engineReadiness: .modelMissing)) {
+    var initial = state(engineReadiness: .modelMissing)
+    initial.$settings.withLock { $0.profiles.custom.engine = .scribe }
+    let store = TestStore(initialState: initial) {
       AppFeature()
     } withDependencies: {
       $0.modelDownloadConsent.markConsented = {}
@@ -410,7 +457,7 @@ import TranscriptCleanup
     store.exhaustivity = .off(showSkippedAssertions: false)
 
     await store.send(.repairRequested(.modelMissing))
-    await store.send(.settingsWindow(.profiles(.profileSelected(.accurate))))
+    await store.send(.settingsWindow(.profiles(.profileSelected(.custom))))
     await store.receive(.engineReadinessUpdated(.scribe, .credentialMissing))
     #expect(store.state.health.engine == .scribe)
     #expect(store.state.health.degradations == [.engineKeyMissing])
@@ -433,7 +480,10 @@ import TranscriptCleanup
   /// A refused key is the profile needing setup again, not the engine breaking.
   @Test func `a key the service refuses leaves the profile needing a key`() async {
     var state = state(engineReadiness: .ready)
-    state.$settings.withLock { $0.profiles.active = .accurate }
+    state.$settings.withLock {
+      $0.profiles.active = .custom
+      $0.profiles.custom.engine = .scribe
+    }
     state.$health.withLock {
       $0.engine = .scribe
       $0.engineReadiness = .ready
@@ -471,7 +521,9 @@ import TranscriptCleanup
   private func state(engineReadiness: EngineReadiness) -> AppFeature.State {
     var health = AppHealth.healthy
     health.engineReadiness = engineReadiness
-    var state = AppFeature.State(health: Shared(value: health))
+    var state = AppFeature.State(
+      settings: Shared(value: .defaults), health: Shared(value: health),
+    )
     state.onboardingCompleted = true
     return state
   }

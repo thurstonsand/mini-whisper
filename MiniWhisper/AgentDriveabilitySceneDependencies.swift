@@ -73,10 +73,10 @@ import TranscriptCleanup
       // The pane's key really is read, stored, and re-read; only the Keychain behind it is the
       // scene's, so a UI run cannot leave a credential on the machine.
       dependencies.keychain = KeychainClient(
-        store: { secret, slot in sceneState.keys[slot] = secret },
-        read: { slot in sceneState.keys[slot] },
-        delete: { slot in sceneState.keys[slot] = nil },
-        adopt: { _, _ in },
+        store: { secret, credential in sceneState.keys[credential] = secret },
+        read: { credential in sceneState.keys[credential] },
+        delete: { credential in sceneState.keys[credential] = nil },
+        migrateLegacyAccounts: { _ in .empty },
       )
       dependencies.cleanup = CleanupClient(
         clean: { _, _, _ in .cleaned("Agent scenes never dictate.", stripped: []) },
@@ -206,7 +206,7 @@ import TranscriptCleanup
       set { lock.withLock { _launchAtLoginRegistered = newValue } }
     }
 
-    var keys: [CredentialSlot: String] {
+    var keys: [Credential: String] {
       get { lock.withLock { _keys } }
       set { lock.withLock { _keys = newValue } }
     }
@@ -256,7 +256,7 @@ import TranscriptCleanup
     private var _accessibilityGranted: Bool
     private var _screenRecordingGranted: Bool
     private var _launchAtLoginRegistered: Bool
-    private var _keys: [CredentialSlot: String]
+    private var _keys: [Credential: String]
     private var _assets: [ModelAsset: AssetState]
     private var _assetObservers: [AsyncStream<[ModelAsset: AssetState]>.Continuation] = []
 

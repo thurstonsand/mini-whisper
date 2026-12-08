@@ -20,7 +20,10 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
           "sk-age••••••••••••", of: app.staticTexts["miniwhisper.profiles.apiKey.value"],
         )
         self.assertValue("gpt-oss-120b", of: app.staticTexts["miniwhisper.profiles.model.value"])
-        self.assertLabel("Replace API key", of: app.buttons["miniwhisper.profiles.apiKey.edit"])
+        self.assertLabel(
+          "Edit in Models… API key",
+          of: app.buttons["miniwhisper.profiles.apiKey.edit"],
+        )
         // Nothing is editable until Edit says so.
         XCTAssertFalse(app.textFields["miniwhisper.profiles.endpoint.field"].exists)
         XCTAssertFalse(app.buttons["miniwhisper.profiles.save"].exists)
@@ -32,6 +35,8 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         try require(app.switches["miniwhisper.profiles.enabled"].awaitExistence(timeout: 2))
         app.typeText("l")
         self.assertValue("Bar on", of: app.staticTexts["miniwhisper.profiles.row.profile.state"])
+        app.typeText("j")
+        self.assertValue("Bar on", of: app.staticTexts["miniwhisper.profiles.row.engine.state"])
         app.typeText("j")
         self.assertValue(
           "Bar on",
@@ -62,8 +67,8 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         try require(app.menuItems["30 seconds"].awaitNonExistence())
       },
 
-      // Edit on any row opens every fact Save proves together, with that row's field taking the
-      // keys, so the keyboard press and the click land in the same place.
+      // Edit on any row opens every endpoint fact Save proves together, with that row's field
+      // taking the keys, so the keyboard press and the click land in the same place.
       Law("Return on Edit opens the editor with that field focused") { app in
         app.typeText("kkkkk")
         self.assertValue("Bar on", of: app.staticTexts["miniwhisper.profiles.row.endpoint.state"])
@@ -72,7 +77,6 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         try require(endpoint.awaitExistence(timeout: 2))
         self.assertKeyboardFocus(on: endpoint)
         self.assertValue("https://gateway.example/v1", of: endpoint)
-        XCTAssertTrue(app.textFields["miniwhisper.profiles.apiKey.field"].exists)
         XCTAssertTrue(app.popUpButtons["miniwhisper.profiles.model"].exists)
         XCTAssertTrue(app.buttons["miniwhisper.profiles.cancel"].exists)
         XCTAssertTrue(app.buttons["miniwhisper.profiles.save"].exists)
@@ -88,7 +92,7 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         let failure = app.staticTexts["miniwhisper.profiles.failure"]
         self.assertValue("Couldn’t reach localhost:11435.", of: failure)
         XCTAssertGreaterThan(failure.frame.minY, endpoint.frame.maxY)
-        XCTAssertLessThan(failure.frame.minY, app.textFields["miniwhisper.profiles.apiKey.field"]
+        XCTAssertLessThan(failure.frame.minY, app.popUpButtons["miniwhisper.profiles.model"]
           .frame.minY)
         self.recordScreenshot("profiles-fail-unreachable", screenshot: app.screenshot())
       },
@@ -103,21 +107,17 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         XCTAssertTrue(app.staticTexts["miniwhisper.profiles.failure"].awaitNonExistence())
       },
 
-      Law("A refused key is blamed under the key, and the stored one stays") { app in
-        let replace = app.buttons["miniwhisper.profiles.apiKey.edit"]
-        try require(replace.awaitHittable(timeout: 2))
-        replace.click()
-        let key = app.textFields["miniwhisper.profiles.apiKey.field"]
-        try require(key.awaitExistence(timeout: 2))
-        self.assertKeyboardFocus(on: key)
-        app.typeText("sk-rejected-0123")
-        app.buttons["miniwhisper.profiles.save"].click()
-        self.assertValue("Invalid key.", of: app.staticTexts["miniwhisper.profiles.failure"])
-        self.assertKeyboardFocus(on: key)
-        app.buttons["miniwhisper.profiles.cancel"].click()
-        self.assertValue(
-          "sk-age••••••••••••", of: app.staticTexts["miniwhisper.profiles.apiKey.value"],
-        )
+      Law("Edit in Models jumps to Models and opens the service key sheet") { app in
+        let editInModels = app.buttons["miniwhisper.profiles.apiKey.edit"]
+        try require(editInModels.awaitHittable(timeout: 2))
+        editInModels.click()
+        let field = app.secureTextFields["miniwhisper.key-editor.field"]
+        try require(field.awaitExistence(timeout: 2))
+        self.assertKeyboardFocus(on: field)
+        app.buttons["miniwhisper.key-editor.cancel"].click()
+        try require(field.awaitNonExistence(timeout: 2))
+        app.staticTexts["miniwhisper.settings.sidebar.profiles"].click()
+        try require(app.buttons["miniwhisper.profiles.model.edit"].awaitHittable(timeout: 2))
       },
 
       Law("An unknown model is blamed under the model, and a known one saves") { app in
@@ -236,27 +236,16 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
     recordScreenshot("profiles-custom-saved", screenshot: app.screenshot())
   }
 
-  @MainActor func testSpeechConnectionOverrides() {
-    assertLaws(on: "settings-profiles-accurate", [
-      Law("The speech key is added before changing its connection") { app in
-        let add = app.buttons["miniwhisper.profiles.engineKey.edit"]
-        try require(add.awaitHittable())
-        add.click()
-        let key = app.textFields["miniwhisper.profiles.engineKey.field"]
-        self.assertKeyboardFocus(on: key)
-        key.typeText("sk-speech-scene")
-        app.buttons["miniwhisper.profiles.save"].click()
+  @MainActor func testSpeechConnectionOverridesUnderCustomScribe() {
+    assertLaws(on: "settings-profiles-custom-scribe", [
+      Law("Custom on Scribe shows ElevenLabs key and Advanced saves a speech override") { app in
         self.assertValue(
-          "sk-spe••••••••••••",
+          "sk_el_••••••••••••",
           of: app.staticTexts["miniwhisper.profiles.engineKey.value"],
         )
-      },
-      Law("Advanced saves an ElevenLabs-compatible speech URL and model") { app in
         app.buttons["miniwhisper.profiles.speech-advanced"].click()
         let edit = app.buttons["miniwhisper.profiles.engineEndpoint.edit"]
         try require(edit.awaitHittable())
-        XCTAssertTrue(app.buttons["miniwhisper.profiles.advanced"].exists)
-        XCTAssertFalse(app.staticTexts["miniwhisper.profiles.model.value"].exists)
         edit.click()
         let endpoint = app.textFields["miniwhisper.profiles.engineEndpoint.field"]
         self.assertKeyboardFocus(on: endpoint)
@@ -270,7 +259,6 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         self.assertValue("https://gateway.example/el/v1/speech-to-text",
                          of: app.staticTexts["miniwhisper.profiles.engineEndpoint.value"])
         self.assertValue("scribe_v1", of: app.staticTexts["miniwhisper.profiles.engineModel.value"])
-        XCTAssertTrue(app.buttons["miniwhisper.profiles.advanced"].exists)
         self.recordScreenshot("profiles-speech-overridden", screenshot: app.screenshot())
       },
       Law("Overrides stay visible across visits until both are reset") { app in
@@ -291,6 +279,16 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
         app.staticTexts["miniwhisper.settings.sidebar.profiles"].click()
         XCTAssertTrue(app.buttons["miniwhisper.profiles.speech-advanced"].awaitHittable())
         XCTAssertFalse(app.staticTexts["miniwhisper.profiles.engineEndpoint.value"].exists)
+      },
+      Law("Switching Custom to Cohere hides Boost vocabulary") { app in
+        let engine = app.popUpButtons["miniwhisper.profiles.engine.picker"]
+        try require(engine.awaitHittable())
+        XCTAssertTrue(app.switches["miniwhisper.profiles.boosts-vocabulary"].exists)
+        engine.click()
+        let cohere = app.menuItems["Cohere Transcribe 2"]
+        try require(cohere.awaitExistence())
+        cohere.click()
+        XCTAssertTrue(app.switches["miniwhisper.profiles.boosts-vocabulary"].awaitNonExistence())
       },
     ])
   }

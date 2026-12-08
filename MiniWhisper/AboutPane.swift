@@ -44,6 +44,21 @@ struct AboutPane: View {
           linkIdentifier: AccessibilityID.aboutFluidAudioLink,
           linkLabel: "Open the FluidAudio project page",
         )
+        Acknowledgement(
+          name: "Cohere Transcribe 2", detail: "Speech recognition · Cohere · Apache License 2.0",
+          link: "Hugging Face",
+          url: URL(string: "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf")!,
+          identifier: AccessibilityID.aboutCohereAttribution,
+          linkIdentifier: AccessibilityID.aboutCohereLink,
+          linkLabel: "Open the Cohere Transcribe 2 model page",
+        )
+        Acknowledgement(
+          name: "transcribe.cpp", detail: "Runs Cohere Transcribe 2 · MIT License", link: "GitHub",
+          url: URL(string: "https://github.com/handy-computer/transcribe.cpp")!,
+          identifier: AccessibilityID.aboutTranscribeCppAttribution,
+          linkIdentifier: AccessibilityID.aboutTranscribeCppLink,
+          linkLabel: "Open the transcribe.cpp project page",
+        )
         // The S1-mini license requires this exact name and capitalization wherever it ships.
         Acknowledgement(
           name: "S1-mini by Superwhisper", detail: "Offline cleanup · Apache License 2.0",

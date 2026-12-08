@@ -19,8 +19,8 @@ enum OnboardingCopy {
 /// keyboard path is whichever of these it lists in `tabCycle`.
 enum OnboardingFocus: Hashable {
   case welcomeAction
-  case keyField(CredentialSlot)
-  case keyHelp(CredentialSlot)
+  case keyField(Credential)
+  case keyHelp(Credential)
   case useCustom
   case useOffline
   case keysContinue
@@ -102,9 +102,9 @@ struct OnboardingView: View {
     }
     return switch store.visibleStep {
     case .keys:
-      store.missingKeys.flatMap { slot in
-        slot.provider.keysURL == nil ? [OnboardingFocus.keyField(slot)]
-          : [.keyField(slot), .keyHelp(slot)]
+      store.missingKeys.flatMap { credential in
+        credential.keysURL == nil ? [OnboardingFocus.keyField(credential)]
+          : [.keyField(credential), .keyHelp(credential)]
       } + [.useOffline, .useCustom, .keysContinue]
     case .permissions:
       // The optional row joins the keyboard path only once it is the page's question.

@@ -463,16 +463,12 @@ import Testing
     onboardingCompleted: Bool,
   ) async throws {
     let legacy = try SettingsCoding.decode(Data(#"{"profiles": {"active": "haiku"}}"#.utf8))
-    let moved = TestBox<[String]>([])
     let store = TestStore(initialState: AppFeature.State()) {
       AppFeature()
     } withDependencies: {
       $0.accessibilityPermission.hasPermission = { false }
       $0.hotkeyListener.events = { _ in AsyncStream { $0.finish() } }
       $0.keychain.read = { _ in nil }
-      $0.keychain.adopt = { account, slot in
-        moved.value.append("\(account) → \(slot?.account ?? "nowhere")")
-      }
     }
     store.exhaustivity = .off(showSkippedAssertions: false)
     store.state.$settings.withLock { $0 = legacy }
@@ -484,7 +480,7 @@ import Testing
       ),
       engineReadiness: .ready,
     )))
-    #expect(store.state.asksAboutHaiku == onboardingCompleted)
+    #expect(store.state.asksAboutRetirement == onboardingCompleted)
 
     guard !onboardingCompleted else {
       return
@@ -492,8 +488,7 @@ import Testing
     await store.send(.onboarding(.delegate(.completed)))
     await store.finish()
     #expect(store.state.settings.profiles.haikuRetirement == nil)
-    #expect(moved.value == ["profile.haiku.anthropic → nowhere"])
-    #expect(!store.state.asksAboutHaiku)
+    #expect(!store.state.asksAboutRetirement)
   }
 
   @Test func `startup join forwards engine readiness after its initial snapshot`() async {
@@ -578,7 +573,7 @@ import Testing
       $0.onboarding.isPresented = true
       $0.onboarding.snapshot = snapshot
       $0.onboarding.isShowingWelcome = true
-      $0.onboarding.storedKeys = [CredentialSlot(profile: .everyday, provider: .google)]
+      $0.onboarding.storedKeys = [Credential(.google)]
     }
     await store
       .receive(.engineReadinessUpdated(.parakeet, .ready)) {
@@ -636,7 +631,7 @@ import Testing
       $0.onboarding.isPresented = true
       $0.onboarding.snapshot = snapshot
       $0.onboarding.isShowingWelcome = true
-      $0.onboarding.storedKeys = [CredentialSlot(profile: .everyday, provider: .google)]
+      $0.onboarding.storedKeys = [Credential(.google)]
     }
     await store.send(.onboarding(.downloadModel)) {
       $0.onboarding.isRecordingModelDownloadConsent = true
