@@ -365,6 +365,7 @@ jobs:
           # brew audit reads casks from a tap, so audit the commit about to be pushed through one.
           brew tap thurstonsand/tap "$PWD"
           brew trust thurstonsand/tap
-          brew audit --strict --cask "thurstonsand/tap/${token}"
+          # Use a versioned macOS package index on Linux (Homebrew/brew#24911).
+          brew audit --strict --os=tahoe --arch=arm --cask "thurstonsand/tap/${token}"
 
           git push
