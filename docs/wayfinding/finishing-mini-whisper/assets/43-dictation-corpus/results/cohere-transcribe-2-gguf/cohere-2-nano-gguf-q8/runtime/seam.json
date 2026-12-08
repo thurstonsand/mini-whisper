@@ -1,0 +1,8 @@
+{
+  "entries": 6,
+  "identity": "transcribe.cpp/cohere-transcribe-2.0-nano-Q8_0.gguf verbatim",
+  "loadSeconds": 0.2724370830692351,
+  "modelBytes": 527797280,
+  "peakResidentBytes": 266584064,
+  "stage": "seam-fixtures.jsonl"
+}

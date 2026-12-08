@@ -1,0 +1,8 @@
+{
+  "entries": 27,
+  "identity": "CohereLabs/cohere-transcribe-2.0-nano@5c711e69110b7a9759876fe2e1ad4d831ab7bdc8 verbatim",
+  "loadSeconds": 0.17084229178726673,
+  "modelBytes": 916063329,
+  "peakResidentBytes": 1044185088,
+  "stage": "stage3-polish.jsonl"
+}

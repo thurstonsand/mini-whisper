@@ -1,0 +1,93 @@
+                                      parakeet-v2                          cohere-2-nano-gguf-q8               cohere-2-nano-gguf-q4               cohere-2-gguf-q8                   
+Stage 1 WER                           1.95% (4S 0D 0I / 205)               1.95% (4S 0D 0I / 205)              1.95% (4S 0D 0I / 205)              1.46% (3S 0D 0I / 205)             
+Stage 1 holdout WER                   2.46% (3S 0D 0I / 122)               2.46% (3S 0D 0I / 122)              2.46% (3S 0D 0I / 122)              2.46% (3S 0D 0I / 122)             
+Longform WER                          8.11% (10S 9D 27I / 567)             7.05% (11S 10D 19I / 567)           7.23% (12S 10D 19I / 567)           7.41% (11S 10D 21I / 567)          
+Field cases WER (say seeded from v2)  0.38% (0S 0D 1I / 265)               2.26% (3S 0D 3I / 265)              1.89% (2S 0D 3I / 265)              1.89% (2S 0D 3I / 265)             
+Stage 3 raw vs verbatim say           12.88% (11S 26D 1I / 295)            3.73% (6S 3D 2I / 295)              3.73% (6S 3D 2I / 295)              4.07% (7S 3D 2I / 295)             
+Stage 3 holdout raw vs say            10.06% (7S 6D 3I / 159)              3.77% (3S 0D 3I / 159)              3.77% (3S 0D 3I / 159)              5.03% (4S 1D 3I / 159)             
+Stage 3 layout raw vs say             3.66% (23S 16D 1I / 1094)            3.20% (23S 11D 1I / 1094)           3.11% (22S 11D 1I / 1094)           2.83% (18S 11D 2I / 1094)          
+Stage 2 bare                          5/18 wants · 0/8 traps               5/18 wants · 0/8 traps              5/18 wants · 0/8 traps              6/18 wants · 0/8 traps             
+Stage 2 boosted                       16/18 wants · 3/8 traps              —                                   —                                   —                                  
+Stage 2 holdout bare                  5/10 wants · 0/6 traps               6/10 wants · 0/6 traps              6/10 wants · 0/6 traps              6/10 wants · 0/6 traps             
+Stage 2 holdout boosted               9/10 wants · 0/6 traps               —                                   —                                   —                                  
+Boost overhead (median)               +17.0 ms                             —                                   —                                   —                                  
+Seam fixtures                         0 dup · 0 dropped · 15/1005 changed  0 dup · 0 dropped · 6/1005 changed  0 dup · 0 dropped · 5/1005 changed  0 dup · 0 dropped · 18/1005 changed
+Latency stage 1 med/p90/max           39.6 / 44.7 / 54.1 ms                33.4 / 37.4 / 109.8 ms              33.5 / 36.1 / 79.4 ms               91.5 / 95.8 / 98.3 ms              
+Latency stage 3 med/p90/max           41.1 / 46.8 / 140.2 ms               38.9 / 45.7 / 176.7 ms              38.0 / 45.4 / 130.3 ms              101.1 / 129.8 / 374.5 ms           
+Latency longform med/p90/max          127.8 / 157.0 / 190.4 ms             241.7 / 326.4 / 357.9 ms            219.3 / 311.9 / 339.6 ms            599.5 / 864.2 / 938.0 ms           
+Latency seam med/p90/max              160.9 / 212.9 / 220.8 ms             411.4 / 521.6 / 664.1 ms            395.4 / 499.8 / 637.8 ms            1079.4 / 1412.9 / 1711.5 ms        
+Real-time factor, stage 1             82x                                  91x                                 95x                                 37x                                
+Real-time factor, longform            279x                                 151x                                164x                                60x                                
+Model on disk                         464 MB                               528 MB                              335 MB                              2352 MB                            
+Download                              already installed                    already installed                   already installed                   already installed                  
+First process load                    0.41 s                               0.09 s                              0.37 s                              0.20 s                             
+Warm load (median)                    0.279 s                              0.098 s                             0.090 s                             0.227 s                            
+Peak replay RSS                       145.9 MiB                            254.2 MiB                           253.4 MiB                           284.1 MiB                          
+
+stage1: where the engines differ
+  harvard-01-09
+             parakeet-v2: four hours of steady work faced us
+    cohere-2-nano-gguf-q8: four hours of [steady → study] work faced us
+    cohere-2-nano-gguf-q4: four hours of [steady → study] work faced us
+        cohere-2-gguf-q8: four hours of steady work faced us
+  confusable-15
+             parakeet-v2: clear the cache before you count the [cash → cache]
+    cohere-2-nano-gguf-q8: clear the cache before you count the [cash → cache]
+    cohere-2-nano-gguf-q4: clear the cache before you count the [cash → cache]
+        cohere-2-gguf-q8: clear the [cache → cash] before you count the cash
+  confusable-18
+             parakeet-v2: a weak reference won't survive the [week → weak]
+    cohere-2-nano-gguf-q8: a weak reference won't survive the week
+    cohere-2-nano-gguf-q4: a weak reference won't survive the week
+        cohere-2-gguf-q8: a weak reference won't survive the week
+
+field-cases: where the engines differ
+  field-01
+             parakeet-v2: i think one thing i notice is that i'm actually unable to disable the dictionary improved speech mm sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-2-nano-gguf-q8: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary [improved → improve] speech [mm → um] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-2-nano-gguf-q4: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary improved speech [mm → um] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+        cohere-2-gguf-q8: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary improved speech [mm → um] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+  field-02
+             parakeet-v2: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-2-nano-gguf-q8: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but [+um] yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-2-nano-gguf-q4: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but [+um] yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+        cohere-2-gguf-q8: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but [+um] yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+  field-03
+             parakeet-v2: i also notice one of the transcription things there is mm sidecar model i'm not sure where that's coming from so i definitely want to capture that as well this is actually good [+f] field data for our prompt tuning stuff
+    cohere-2-nano-gguf-q8: i also notice [+uh] one of the transcription things there is mm sidecar model i'm not sure where that's coming from [+um] so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+    cohere-2-nano-gguf-q4: i also notice [+uh] one of the transcription things there is mm sidecar model i'm not sure where that's coming from [+um] so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+        cohere-2-gguf-q8: i also notice [+uh] one of the transcription things there is mm sidecar model i'm not sure where that's coming from [+um] so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+
+stage2-bare: where the engines differ
+  dict-01 want MiniWhisper
+             parakeet-v2: hit    MiniWhisper delivers the transcript into the frontmost app.
+    cohere-2-nano-gguf-q8: no     Mini Whisper delivers the transcript into the front host app.
+    cohere-2-nano-gguf-q4: no     Mini Whisper delivers the transcript into the Front Host app.
+        cohere-2-gguf-q8: no     Mini Whisper delivers the transcript into the frontmost app.
+  dict-08 want SwiftUI
+             parakeet-v2: no     The settings window is Plain Swift UI.
+    cohere-2-nano-gguf-q8: no     The settings window is plain Swift UI.
+    cohere-2-nano-gguf-q4: no     The settings window is Plain Swift UI.
+        cohere-2-gguf-q8: hit    The settings window is plain SwiftUI.
+  dict-10 want Zigbee
+             parakeet-v2: no     The sensor bridges over Zigby to the hub.
+    cohere-2-nano-gguf-q8: hit    The sensor bridges over Zigbee to the hub.
+    cohere-2-nano-gguf-q4: hit    The sensor bridges over Zigbee to the hub.
+        cohere-2-gguf-q8: hit    The sensor bridges over Zigbee to the hub.
+
+stage2-holdout-bare: where the engines differ
+  hdict-02 want Zigbee
+             parakeet-v2: no     Zigby dropped off the mesh again overnight
+    cohere-2-nano-gguf-q8: hit    Zigbee dropped off the mesh again overnight.
+    cohere-2-nano-gguf-q4: hit    Zigbee dropped off the mesh again overnight.
+        cohere-2-gguf-q8: hit    Zigbee dropped off the mesh again overnight.
+  hdict-04 want MiniWhisper
+             parakeet-v2: hit    MiniWhisper prewarms the model during onboarding.
+    cohere-2-nano-gguf-q8: no     Mini Whisper pre-warms the model during onboarding.
+    cohere-2-nano-gguf-q4: no     Mini Whisper pre-warms the model during onboarding.
+        cohere-2-gguf-q8: no     Mini Whisper pre-warms the model during onboarding.
+  hdict-08 want llama.cpp
+             parakeet-v2: no     Serve it with llama. cpp on port eight three one seven
+    cohere-2-nano-gguf-q8: hit    Serve it with llama.cpp on port eight three one seven.
+    cohere-2-nano-gguf-q4: hit    Serve it with llama.cpp on port eight three one seven.
+        cohere-2-gguf-q8: hit    Serve it with llama.cpp on port 8317.

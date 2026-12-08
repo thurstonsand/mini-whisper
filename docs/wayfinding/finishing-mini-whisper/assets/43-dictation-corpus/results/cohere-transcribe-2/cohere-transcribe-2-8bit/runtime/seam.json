@@ -1,0 +1,8 @@
+{
+  "entries": 6,
+  "identity": "mlx-community/cohere-transcribe-2.0-8bit@062c60e1cbad7fdb2591235b569fb8ba6b709f8b verbatim",
+  "loadSeconds": 0.7899249168112874,
+  "modelBytes": 2571374304,
+  "peakResidentBytes": 2766602240,
+  "stage": "seam-fixtures.jsonl"
+}

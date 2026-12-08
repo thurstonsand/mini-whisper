@@ -1,0 +1,15 @@
+{"audioSeconds": 6.0881875, "id": "hpolish-01", "latencyMs": 41.232749819755554, "outcome": "transcript", "transcript": "So the deploy is wait actually no. Hold off until the tests finish."}
+{"audioSeconds": 5.594875, "id": "hpolish-02", "latencyMs": 44.1756253130734, "outcome": "transcript", "transcript": "Run the linter with dash dash fix and commit the result. Period."}
+{"audioSeconds": 5.696875, "id": "hpolish-03", "latencyMs": 39.84404169023037, "outcome": "transcript", "transcript": "Have retry queue call on failure with the last error period."}
+{"audioSeconds": 5.492875, "id": "hpolish-04", "latencyMs": 38.773125037550926, "outcome": "transcript", "transcript": "Send the invoice through zero with an X period."}
+{"audioSeconds": 4.9995625, "id": "hpolish-05", "latencyMs": 41.91795829683542, "outcome": "transcript", "transcript": "Let's meet at eleven thirty a.m. on June ninth. Period."}
+{"audioSeconds": 4.1835625, "id": "hpolish-06", "latencyMs": 31.14654077216983, "outcome": "transcript", "transcript": "We should land the patch today."}
+{"audioSeconds": 3.69025, "id": "hpolish-07", "latencyMs": 36.164625082165, "outcome": "transcript", "transcript": "Merge it tonight. Actually, no. Wait for CI."}
+{"audioSeconds": 4.6935625, "id": "hpolish-08", "latencyMs": 40.65529117360711, "outcome": "transcript", "transcript": "Add a comment there. Scratch that. Rename the variable instead."}
+{"audioSeconds": 4.8975625, "id": "hpolish-09", "latencyMs": 40.202082600444555, "outcome": "transcript", "transcript": "Put it in the utils folder. I mean the helpers folder."}
+{"audioSeconds": 5.492875, "id": "hpolish-10", "latencyMs": 40.63212499022484, "outcome": "transcript", "transcript": "So the fix is, hold on, just revert the last commit."}
+{"audioSeconds": 4.2855625, "id": "hpolish-11", "latencyMs": 41.85183299705386, "outcome": "transcript", "transcript": "Set the timeout to thirty, no wait, forty-five seconds."}
+{"audioSeconds": 5.492875, "id": "hpolish-12", "latencyMs": 45.56450014933944, "outcome": "transcript", "transcript": "The meeting is Tuesday, no Wednesday, no wait, Thursday."}
+{"audioSeconds": 6.9895, "id": "hpolish-13", "latencyMs": 50.16637500375509, "outcome": "transcript", "transcript": "Email Mia, that's M-I-A. No wait, email Mara about it."}
+{"audioSeconds": 5.798875, "id": "hpolish-14", "latencyMs": 38.594458252191544, "outcome": "transcript", "transcript": "Send the report to Dana by Friday."}
+{"audioSeconds": 6.1901875, "id": "hpolish-15", "latencyMs": 43.398791924118996, "outcome": "transcript", "transcript": "Run it with dash dash force. Actually, run it plain first."}

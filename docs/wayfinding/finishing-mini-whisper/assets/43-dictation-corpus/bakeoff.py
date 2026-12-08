@@ -60,7 +60,16 @@ SEAM = "seam"
 # The 4-bit weights are a community conversion: quantizing upstream's at load would cost the
 # full-precision download and memory, which is not what a 4-bit deployment pays.
 COHERE_RUNTIME = ["--with", "mlx-audio==0.6.1", "--with", "sentencepiece==0.2.2"]
+# Cohere Transcribe 2 landed in mlx-audio PR #1281 (2026-12-07), post-0.6.10 tag.
+COHERE_V2_RUNTIME = [
+    "--with",
+    "mlx-audio @ git+https://github.com/Blaizzy/mlx-audio.git@602f00a469c025b8f48d6d95565f593aa49e12b6",
+    "--with",
+    "sentencepiece==0.2.2",
+]
 NEMO_RUNTIME = ["--python", "3.12", "--with", "nemo_toolkit[asr]==3.0.0"]
+TRANSCRIBE_CPP_RUNTIME = ["--with", "numpy", "--with", "soundfile"]
+GGUF_MODELS = REPOSITORY / ".build/gguf-models"
 # Engine id → (script, its `uv` dependencies, its arguments).
 SCRIPTED = {
     "cohere-transcribe": ("transcribe_cohere.py", COHERE_RUNTIME, [
@@ -70,6 +79,52 @@ SCRIPTED = {
     "cohere-transcribe-4bit": ("transcribe_cohere.py", COHERE_RUNTIME, [
         "--model", "lyzgeorge/cohere-transcribe-03-2026-mlx-4bit",
         "--revision", "f2f6d89b1a300c51f48ae1ecb8523dbb58636cb0",
+    ]),
+    "cohere-transcribe-2-nano": ("transcribe_cohere.py", COHERE_V2_RUNTIME, [
+        "--model", "CohereLabs/cohere-transcribe-2.0-nano",
+        "--revision", "5c711e69110b7a9759876fe2e1ad4d831ab7bdc8",
+        "--max-tokens", "1024",
+        "--transcript-mode", "verbatim",
+    ]),
+    "cohere-transcribe-2-nano-8bit": ("transcribe_cohere.py", COHERE_V2_RUNTIME, [
+        "--model", "mlx-community/cohere-transcribe-2.0-nano-8bit",
+        "--revision", "a672c2ff33b580749bd81473b4526a1a0b021e9f",
+        "--max-tokens", "1024",
+        "--transcript-mode", "verbatim",
+    ]),
+    "cohere-transcribe-2-nano-8bit-clean": ("transcribe_cohere.py", COHERE_V2_RUNTIME, [
+        "--model", "mlx-community/cohere-transcribe-2.0-nano-8bit",
+        "--revision", "a672c2ff33b580749bd81473b4526a1a0b021e9f",
+        "--max-tokens", "1024",
+        "--transcript-mode", "clean",
+    ]),
+    "cohere-transcribe-2-8bit": ("transcribe_cohere.py", COHERE_V2_RUNTIME, [
+        "--model", "mlx-community/cohere-transcribe-2.0-8bit",
+        "--revision", "062c60e1cbad7fdb2591235b569fb8ba6b709f8b",
+        "--max-tokens", "1024",
+        "--transcript-mode", "verbatim",
+    ]),
+    "cohere-transcribe-2-8bit-clean": ("transcribe_cohere.py", COHERE_V2_RUNTIME, [
+        "--model", "mlx-community/cohere-transcribe-2.0-8bit",
+        "--revision", "062c60e1cbad7fdb2591235b569fb8ba6b709f8b",
+        "--max-tokens", "1024",
+        "--transcript-mode", "clean",
+    ]),
+    "cohere-2-nano-gguf-q8": ("transcribe_cpp_replay.py", TRANSCRIBE_CPP_RUNTIME, [
+        "--model", str(GGUF_MODELS / "cohere-transcribe-2.0-nano-Q8_0.gguf"),
+        "--transcript-style", "verbatim",
+    ]),
+    "cohere-2-nano-gguf-q4": ("transcribe_cpp_replay.py", TRANSCRIBE_CPP_RUNTIME, [
+        "--model", str(GGUF_MODELS / "cohere-transcribe-2.0-nano-Q4_K_M.gguf"),
+        "--transcript-style", "verbatim",
+    ]),
+    "cohere-2-gguf-q8": ("transcribe_cpp_replay.py", TRANSCRIBE_CPP_RUNTIME, [
+        "--model", str(GGUF_MODELS / "cohere-transcribe-2.0-Q8_0.gguf"),
+        "--transcript-style", "verbatim",
+    ]),
+    "cohere-2-gguf-q4": ("transcribe_cpp_replay.py", TRANSCRIBE_CPP_RUNTIME, [
+        "--model", str(GGUF_MODELS / "cohere-transcribe-2.0-Q4_K_M.gguf"),
+        "--transcript-style", "verbatim",
     ]),
     "fluid-speech-pro": ("transcribe_fluid_speech.py", NEMO_RUNTIME, []),
     "fluid-speech-pro-clean": ("transcribe_fluid_speech.py", NEMO_RUNTIME, ["--clean-mode"]),

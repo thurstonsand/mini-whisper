@@ -1,0 +1,117 @@
+                                      parakeet-v2                          cohere-transcribe-2-nano            cohere-transcribe-2-nano-8bit       cohere-transcribe-2-nano-8bit-clean  cohere-transcribe-2-8bit             cohere-transcribe-2-8bit-clean     
+Stage 1 WER                           1.95% (4S 0D 0I / 205)               1.95% (4S 0D 0I / 205)              1.95% (4S 0D 0I / 205)              1.95% (4S 0D 0I / 205)               1.46% (3S 0D 0I / 205)               1.46% (3S 0D 0I / 205)             
+Stage 1 holdout WER                   2.46% (3S 0D 0I / 122)               2.46% (3S 0D 0I / 122)              2.46% (3S 0D 0I / 122)              2.46% (3S 0D 0I / 122)               2.46% (3S 0D 0I / 122)               2.46% (3S 0D 0I / 122)             
+Longform WER                          8.11% (10S 9D 27I / 567)             7.05% (11S 10D 19I / 567)           7.05% (11S 10D 19I / 567)           7.05% (11S 10D 19I / 567)            7.05% (11S 10D 19I / 567)            7.41% (11S 10D 21I / 567)          
+Field cases WER (say seeded from v2)  0.38% (0S 0D 1I / 265)               2.26% (3S 0D 3I / 265)              2.26% (3S 0D 3I / 265)              1.13% (2S 1D 0I / 265)               1.89% (2S 0D 3I / 265)               0.75% (1S 1D 0I / 265)             
+Stage 3 raw vs verbatim say           12.88% (11S 26D 1I / 295)            3.73% (6S 3D 2I / 295)              3.73% (6S 3D 2I / 295)              4.75% (5S 8D 1I / 295)               4.07% (7S 3D 2I / 295)               5.08% (6S 8D 1I / 295)             
+Stage 3 holdout raw vs say            10.06% (7S 6D 3I / 159)              3.77% (3S 0D 3I / 159)              3.77% (3S 0D 3I / 159)              7.55% (2S 9D 1I / 159)               5.03% (4S 1D 3I / 159)               9.43% (4S 10D 1I / 159)            
+Stage 3 layout raw vs say             3.66% (23S 16D 1I / 1094)            3.20% (23S 11D 1I / 1094)           3.20% (23S 11D 1I / 1094)           3.20% (20S 15D 0I / 1094)            2.83% (18S 11D 2I / 1094)            2.83% (15S 15D 1I / 1094)          
+Stage 2 bare                          5/18 wants · 0/8 traps               5/18 wants · 0/8 traps              5/18 wants · 0/8 traps              5/18 wants · 0/8 traps               6/18 wants · 0/8 traps               6/18 wants · 0/8 traps             
+Stage 2 boosted                       16/18 wants · 3/8 traps              —                                   —                                   —                                    —                                    —                                  
+Stage 2 holdout bare                  5/10 wants · 0/6 traps               6/10 wants · 0/6 traps              6/10 wants · 0/6 traps              6/10 wants · 0/6 traps               6/10 wants · 0/6 traps               6/10 wants · 0/6 traps             
+Stage 2 holdout boosted               9/10 wants · 0/6 traps               —                                   —                                   —                                    —                                    —                                  
+Boost overhead (median)               +17.6 ms                             —                                   —                                   —                                    —                                    —                                  
+Seam fixtures                         0 dup · 0 dropped · 15/1005 changed  0 dup · 0 dropped · 6/1005 changed  0 dup · 0 dropped · 6/1005 changed  0 dup · 0 dropped · 6/1005 changed   0 dup · 0 dropped · 19/1005 changed  0 dup · 0 dropped · 20/1005 changed
+Latency stage 1 med/p90/max           39.4 / 41.0 / 58.3 ms                38.3 / 45.3 / 49.7 ms               33.5 / 36.5 / 39.2 ms               33.7 / 36.6 / 39.5 ms                92.3 / 99.6 / 148.3 ms               93.1 / 96.0 / 101.9 ms             
+Latency stage 3 med/p90/max           45.2 / 47.6 / 142.2 ms               43.5 / 52.8 / 142.1 ms              38.5 / 46.1 / 121.0 ms              37.5 / 46.1 / 110.1 ms               101.3 / 126.3 / 353.6 ms             99.5 / 127.8 / 343.5 ms            
+Latency longform med/p90/max          120.6 / 146.9 / 185.5 ms             254.7 / 358.2 / 398.9 ms            209.3 / 301.8 / 331.1 ms            206.7 / 304.4 / 331.1 ms             571.2 / 832.1 / 876.4 ms             574.8 / 838.1 / 885.5 ms           
+Latency seam med/p90/max              156.4 / 204.9 / 217.4 ms             461.5 / 560.1 / 781.7 ms            378.5 / 467.5 / 636.1 ms            382.1 / 476.0 / 633.6 ms             1029.6 / 1346.5 / 1642.3 ms          1027.5 / 1344.6 / 1648.3 ms        
+Real-time factor, stage 1             84x                                  86x                                 99x                                 99x                                  35x                                  36x                                
+Real-time factor, longform            299x                                 141x                                172x                                172x                                 62x                                  62x                                
+Model on disk                         464 MB                               916 MB                              568 MB                              568 MB                               2571 MB                              2571 MB                            
+Download                              8.0 s                                3.7 s                               already installed                   already installed                    11.1 s                               already installed                  
+First process load                    23.79 s                              0.33 s                              0.24 s                              0.15 s                               0.78 s                               0.33 s                             
+Warm load (median)                    0.286 s                              0.173 s                             0.152 s                             0.160 s                              0.349 s                              0.346 s                            
+Peak replay RSS                       966.8 MiB                            1726.3 MiB                          707.3 MiB                           705.4 MiB                            3143.3 MiB                           2643.0 MiB                         
+
+stage1: where the engines differ
+  harvard-01-09
+             parakeet-v2: four hours of steady work faced us
+    cohere-transcribe-2-nano: four hours of [steady → study] work faced us
+    cohere-transcribe-2-nano-8bit: four hours of [steady → study] work faced us
+    cohere-transcribe-2-nano-8bit-clean: four hours of [steady → study] work faced us
+    cohere-transcribe-2-8bit: four hours of steady work faced us
+    cohere-transcribe-2-8bit-clean: four hours of steady work faced us
+  confusable-15
+             parakeet-v2: clear the cache before you count the [cash → cache]
+    cohere-transcribe-2-nano: clear the cache before you count the [cash → cache]
+    cohere-transcribe-2-nano-8bit: clear the cache before you count the [cash → cache]
+    cohere-transcribe-2-nano-8bit-clean: clear the cache before you count the [cash → cache]
+    cohere-transcribe-2-8bit: clear the [cache → cash] before you count the cash
+    cohere-transcribe-2-8bit-clean: clear the [cache → cash] before you count the cash
+  confusable-18
+             parakeet-v2: a weak reference won't survive the [week → weak]
+    cohere-transcribe-2-nano: a weak reference won't survive the week
+    cohere-transcribe-2-nano-8bit: a weak reference won't survive the week
+    cohere-transcribe-2-nano-8bit-clean: a weak reference won't survive the week
+    cohere-transcribe-2-8bit: a weak reference won't survive the week
+    cohere-transcribe-2-8bit-clean: a weak reference won't survive the week
+
+field-cases: where the engines differ
+  field-01
+             parakeet-v2: i think one thing i notice is that i'm actually unable to disable the dictionary improved speech mm sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-transcribe-2-nano: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary [improved → improve] speech [mm → um] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-transcribe-2-nano-8bit: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary [improved → improve] speech [mm → um] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-transcribe-2-nano-8bit-clean: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary [improved → improve] speech [-mm] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-transcribe-2-8bit: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary improved speech [mm → um] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+    cohere-transcribe-2-8bit-clean: i think one thing i [notice → noticed] is that i'm actually unable to disable the dictionary improved speech [-mm] sidecar model but still pass the dictionary values through to the llm like it's either both or none and obviously i'd probably prefer it to be just to the llm i suspect this is going to happen naturally as part of the rewrite here so if so don't worry about it i just wanted to call out that i noticed that behavior in the current build
+  field-02
+             parakeet-v2: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-transcribe-2-nano: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but [+um] yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-transcribe-2-nano-8bit: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but [+um] yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-transcribe-2-nano-8bit-clean: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-transcribe-2-8bit: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but [+um] yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+    cohere-transcribe-2-8bit-clean: i don't know if we have a case capturing this already but i want to make sure that we do capture this i just had a transcript where i said grok with a q and i want the model to be able to replace that with g r o q i don't know if this is like the best specific example but i generally want the model to look for situations like that where i'm basically trying to spell things out to it and have it attempt to incorporate that and simplify i do want to make sure that we lean on any prior art any of the other prompts whether they do anything like this but yeah i want to try to play with that and make sure that we capture a couple examples that cover this kind of thing
+  field-03
+             parakeet-v2: i also notice one of the transcription things there is mm sidecar model i'm not sure where that's coming from so i definitely want to capture that as well this is actually good [+f] field data for our prompt tuning stuff
+    cohere-transcribe-2-nano: i also notice [+uh] one of the transcription things there is mm sidecar model i'm not sure where that's coming from [+um] so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+    cohere-transcribe-2-nano-8bit: i also notice [+uh] one of the transcription things there is mm sidecar model i'm not sure where that's coming from [+um] so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+    cohere-transcribe-2-nano-8bit-clean: i also notice one of the transcription things there is mm sidecar model i'm not sure where that's coming from so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+    cohere-transcribe-2-8bit: i also notice [+uh] one of the transcription things there is mm sidecar model i'm not sure where that's coming from [+um] so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+    cohere-transcribe-2-8bit-clean: i also notice one of the transcription things there is mm sidecar model i'm not sure where that's coming from so i definitely want to capture that as well this is actually good field data for our prompt tuning stuff
+
+stage2-bare: where the engines differ
+  dict-01 want MiniWhisper
+             parakeet-v2: hit    MiniWhisper delivers the transcript into the frontmost app.
+    cohere-transcribe-2-nano: no     Mini Whisper delivers the transcript into the front host app.
+    cohere-transcribe-2-nano-8bit: no     Mini Whisper delivers the transcript into the front host app.
+    cohere-transcribe-2-nano-8bit-clean: no     Mini Whisper delivers the transcript into the front host app.
+    cohere-transcribe-2-8bit: no     Mini Whisper delivers the transcript into the frontmost app.
+    cohere-transcribe-2-8bit-clean: no     Mini Whisper delivers the transcript into the frontmost app.
+  dict-08 want SwiftUI
+             parakeet-v2: no     The settings window is Plain Swift UI.
+    cohere-transcribe-2-nano: no     The settings window is plain Swift UI.
+    cohere-transcribe-2-nano-8bit: no     The settings window is Plain Swift UI.
+    cohere-transcribe-2-nano-8bit-clean: no     The settings window is plain Swift UI.
+    cohere-transcribe-2-8bit: hit    The settings window is plain SwiftUI.
+    cohere-transcribe-2-8bit-clean: hit    The settings window is plain SwiftUI.
+  dict-10 want Zigbee
+             parakeet-v2: no     The sensor bridges over Zigby to the hub.
+    cohere-transcribe-2-nano: hit    The sensor bridges over Zigbee to the hub.
+    cohere-transcribe-2-nano-8bit: hit    The sensor bridges over Zigbee to the hub.
+    cohere-transcribe-2-nano-8bit-clean: hit    The sensor bridges over Zigbee to the hub.
+    cohere-transcribe-2-8bit: hit    The sensor bridges over Zigbee to the hub.
+    cohere-transcribe-2-8bit-clean: hit    The sensor bridges over Zigbee to the hub.
+
+stage2-holdout-bare: where the engines differ
+  hdict-02 want Zigbee
+             parakeet-v2: no     Zigby dropped off the mesh again overnight
+    cohere-transcribe-2-nano: hit    Zigbee dropped off the mesh again overnight.
+    cohere-transcribe-2-nano-8bit: hit    Zigbee dropped off the mesh again overnight.
+    cohere-transcribe-2-nano-8bit-clean: hit    Zigbee dropped off the mesh again overnight.
+    cohere-transcribe-2-8bit: hit    Zigbee dropped off the mesh again overnight.
+    cohere-transcribe-2-8bit-clean: hit    Zigbee dropped off the mesh again overnight.
+  hdict-04 want MiniWhisper
+             parakeet-v2: hit    MiniWhisper prewarms the model during onboarding.
+    cohere-transcribe-2-nano: no     Mini Whisper pre-warms the model during onboarding.
+    cohere-transcribe-2-nano-8bit: no     Mini Whisper pre-warms the model during onboarding.
+    cohere-transcribe-2-nano-8bit-clean: no     Mini Whisper pre-warms the model during onboarding.
+    cohere-transcribe-2-8bit: no     Mini Whisper pre-warms the model during onboarding.
+    cohere-transcribe-2-8bit-clean: no     Mini Whisper pre-warms the model during onboarding.
+  hdict-08 want llama.cpp
+             parakeet-v2: no     Serve it with llama. cpp on port eight three one seven
+    cohere-transcribe-2-nano: hit    Serve it with llama.cpp on port eight three one seven.
+    cohere-transcribe-2-nano-8bit: hit    Serve it with llama.cpp on port eight three one seven.
+    cohere-transcribe-2-nano-8bit-clean: hit    Serve it with llama.cpp on port eight three one seven.
+    cohere-transcribe-2-8bit: hit    Serve it with llama.cpp on port 8317.
+    cohere-transcribe-2-8bit-clean: hit    Serve it with llama.cpp on port 8317.

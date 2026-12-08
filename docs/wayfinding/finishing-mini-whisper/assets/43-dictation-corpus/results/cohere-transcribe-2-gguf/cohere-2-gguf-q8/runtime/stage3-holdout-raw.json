@@ -1,0 +1,8 @@
+{
+  "entries": 15,
+  "identity": "transcribe.cpp/cohere-transcribe-2.0-Q8_0.gguf verbatim",
+  "loadSeconds": 0.2266513337381184,
+  "modelBytes": 2352361856,
+  "peakResidentBytes": 215187456,
+  "stage": "stage3-holdout.jsonl"
+}

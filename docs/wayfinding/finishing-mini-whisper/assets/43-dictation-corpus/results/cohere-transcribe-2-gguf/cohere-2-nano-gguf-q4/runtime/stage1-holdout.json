@@ -1,0 +1,8 @@
+{
+  "entries": 15,
+  "identity": "transcribe.cpp/cohere-transcribe-2.0-nano-Q4_K_M.gguf verbatim",
+  "loadSeconds": 0.07822120888158679,
+  "modelBytes": 334728224,
+  "peakResidentBytes": 190726144,
+  "stage": "stage1-holdout.jsonl"
+}

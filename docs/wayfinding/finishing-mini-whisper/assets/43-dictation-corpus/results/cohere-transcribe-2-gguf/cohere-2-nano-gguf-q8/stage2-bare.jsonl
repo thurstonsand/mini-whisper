@@ -1,0 +1,24 @@
+{"audioSeconds": 4.09825, "id": "dict-01", "latencyMs": 38.3741669356823, "outcome": "transcript", "transcript": "Mini Whisper delivers the transcript into the front host app."}
+{"audioSeconds": 2.7889375, "id": "dict-02", "latencyMs": 32.53979189321399, "outcome": "transcript", "transcript": "I keep three terminals open in Ghosty."}
+{"audioSeconds": 3.1969375, "id": "dict-03", "latencyMs": 33.627125434577465, "outcome": "transcript", "transcript": "Cerebris answered in under 400 milliseconds."}
+{"audioSeconds": 5.084875, "id": "dict-04", "latencyMs": 81.32020803168416, "outcome": "transcript", "transcript": "The gate runs one Solero pass at release."}
+{"audioSeconds": 3.69025, "id": "dict-05", "latencyMs": 34.49283307418227, "outcome": "transcript", "transcript": "Parakeet handles the transcription on device."}
+{"audioSeconds": 3.58825, "id": "dict-06", "latencyMs": 36.32087493315339, "outcome": "transcript", "transcript": "Fluid Audio pins the model version for us."}
+{"audioSeconds": 4.3875625, "id": "dict-07", "latencyMs": 39.07629195600748, "outcome": "transcript", "transcript": "Wrap the dev server with Tui story so agents can read it."}
+{"audioSeconds": 2.9929375, "id": "dict-08", "latencyMs": 33.43650000169873, "outcome": "transcript", "transcript": "The settings window is plain Swift UI."}
+{"audioSeconds": 3.58825, "id": "dict-09", "latencyMs": 33.920083194971085, "outcome": "transcript", "transcript": "Every surface has an XCUI test slice."}
+{"audioSeconds": 2.6869375, "id": "dict-10", "latencyMs": 36.77783301100135, "outcome": "transcript", "transcript": "The sensor bridges over Zigbee to the hub."}
+{"audioSeconds": 2.6869375, "id": "dict-11", "latencyMs": 29.977125115692616, "outcome": "transcript", "transcript": "The base model is Quen Three."}
+{"audioSeconds": 3.1969375, "id": "dict-12", "latencyMs": 34.85491592437029, "outcome": "transcript", "transcript": "Run it locally with llama.cpp."}
+{"audioSeconds": 3.2989375, "id": "dict-13", "latencyMs": 34.08287512138486, "outcome": "transcript", "transcript": "The API key lives in the keychain."}
+{"audioSeconds": 2.499625, "id": "dict-14", "latencyMs": 28.51262502372265, "outcome": "transcript", "transcript": "Install the cask through Homebrew."}
+{"audioSeconds": 2.9929375, "id": "dict-15", "latencyMs": 33.29662512987852, "outcome": "transcript", "transcript": "The reducers followed TCA conventions."}
+{"audioSeconds": 4.7955625, "id": "dict-16", "latencyMs": 43.61637495458126, "outcome": "transcript", "transcript": "Ghosty and Tui's Story both survived the Cerebris Outage write-up."}
+{"audioSeconds": 3.58825, "id": "trap-01", "latencyMs": 34.37512507662177, "outcome": "transcript", "transcript": "A parakeet chattered in the pet shop window."}
+{"audioSeconds": 3.79225, "id": "trap-02", "latencyMs": 33.769791945815086, "outcome": "transcript", "transcript": "The hall went quiet, and silence settled over the room."}
+{"audioSeconds": 3.69025, "id": "trap-03", "latencyMs": 33.81837531924248, "outcome": "transcript", "transcript": "A ghostly draft moved through the stairwell."}
+{"audioSeconds": 4.5915625, "id": "trap-04", "latencyMs": 37.71449998021126, "outcome": "transcript", "transcript": "His approach was \"cerebral, all theory and no instinct\"."}
+{"audioSeconds": 3.79225, "id": "trap-05", "latencyMs": 33.299332950264215, "outcome": "transcript", "transcript": "She answered with a mini whisper of her own."}
+{"audioSeconds": 2.9929375, "id": "trap-06", "latencyMs": 33.201083075255156, "outcome": "transcript", "transcript": "The keychain rattled against the door."}
+{"audioSeconds": 2.7889375, "id": "trap-07", "latencyMs": 30.597541015595198, "outcome": "transcript", "transcript": "The Queen moved across the board."}
+{"audioSeconds": 2.397625, "id": "trap-08", "latencyMs": 28.751542326062918, "outcome": "transcript", "transcript": "A llama grazed by the fence."}

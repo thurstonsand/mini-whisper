@@ -1,0 +1,8 @@
+{
+  "entries": 24,
+  "identity": "transcribe.cpp/cohere-transcribe-2.0-Q4_K_M.gguf verbatim",
+  "loadSeconds": 0.17155291559174657,
+  "modelBytes": 1404711296,
+  "peakResidentBytes": 215449600,
+  "stage": "stage2-dictionary.jsonl"
+}

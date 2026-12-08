@@ -6,20 +6,22 @@ The [Nemotron 3.5 comparison](nemotron-3.5/) adds the full MLX 4-bit model, Core
 
 ## Engines (stage 1: WER + latency)
 
-| engine                               | WER       | median      | run                                                         |
-| ------------------------------------ | --------- | ----------- | ----------------------------------------------------------- |
-| **ElevenLabs Scribe v2** (hosted)    | **0.98%** | 638 ms      | [elevenlabs-scribe-v2](elevenlabs-scribe-v2/)               |
-| **Parakeet TDT v2 (shipping)**       | 1.95%     | 55 ms       | [built-in](built-in/)                                       |
-| Fluid Speech Mini                    | 2.93%     | 36 ms†      | [fluid-speech-mini](fluid-speech-mini/)                     |
-| Fluid Speech Pro (Core ML)           | 2.93%     | 38 ms‡      | [fluid-speech-pro](fluid-speech-pro/)                       |
-| FluidAudio + Parakeet TDT v3         | 2.93%     | 55.4 ms     | [fluid-parakeet-v3](fluid-parakeet-v3/)                     |
-| Cohere Transcribe (mlx-audio)        | 3.41%     | 97 ms       | [cohere-transcribe](cohere-transcribe/)                     |
-| Cohere Transcribe, MLX 4-bit         | 3.41%     | 82 ms\*     | [cohere-transcribe-4bit](cohere-transcribe-4bit/)           |
-| Groq whisper-large-v3-turbo (hosted) | 3.41%     | 523 ms      | [groq-whisper-large-v3-turbo](groq-whisper-large-v3-turbo/) |
-| whisper large-v3-turbo               | 3.90%     | 487 ms      | [whisper-large-v3-turbo](whisper-large-v3-turbo/)           |
-| whisper medium.en                    | 3.90%     | 422 ms      | [whisper-medium-en](whisper-medium-en/)                     |
-| Gemini 3.6 Flash as engine (hosted)  | 4.39%     | 2339 ms     | [gemini-transcribe](gemini-transcribe/)                     |
-| Voz + Parakeet TDT v3                | 5.85%     | **52.5 ms** | [voz](voz/)                                                 |
+| engine                                | WER       | median      | run                                                         |
+| ------------------------------------- | --------- | ----------- | ----------------------------------------------------------- |
+| **ElevenLabs Scribe v2** (hosted)     | **0.98%** | 638 ms      | [elevenlabs-scribe-v2](elevenlabs-scribe-v2/)               |
+| **Cohere Transcribe 2.0, MLX 8-bit**  | **1.46%** | 92 ms§      | [cohere-transcribe-2](cohere-transcribe-2/)                 |
+| **Cohere Transcribe 2.0 Nano, 8-bit** | 1.95%     | **34 ms**§  | [cohere-transcribe-2](cohere-transcribe-2/)                 |
+| **Parakeet TDT v2 (shipping)**        | 1.95%     | 55 ms       | [built-in](built-in/)                                       |
+| Fluid Speech Mini                     | 2.93%     | 36 ms†      | [fluid-speech-mini](fluid-speech-mini/)                     |
+| Fluid Speech Pro (Core ML)            | 2.93%     | 38 ms‡      | [fluid-speech-pro](fluid-speech-pro/)                       |
+| FluidAudio + Parakeet TDT v3          | 2.93%     | 55.4 ms     | [fluid-parakeet-v3](fluid-parakeet-v3/)                     |
+| Cohere Transcribe (mlx-audio)         | 3.41%     | 97 ms       | [cohere-transcribe](cohere-transcribe/)                     |
+| Cohere Transcribe, MLX 4-bit          | 3.41%     | 82 ms\*     | [cohere-transcribe-4bit](cohere-transcribe-4bit/)           |
+| Groq whisper-large-v3-turbo (hosted)  | 3.41%     | 523 ms      | [groq-whisper-large-v3-turbo](groq-whisper-large-v3-turbo/) |
+| whisper large-v3-turbo                | 3.90%     | 487 ms      | [whisper-large-v3-turbo](whisper-large-v3-turbo/)           |
+| whisper medium.en                     | 3.90%     | 422 ms      | [whisper-medium-en](whisper-medium-en/)                     |
+| Gemini 3.6 Flash as engine (hosted)   | 4.39%     | 2339 ms     | [gemini-transcribe](gemini-transcribe/)                     |
+| Voz + Parakeet TDT v3                 | 5.85%     | **52.5 ms** | [voz](voz/)                                                 |
 
 Hosted latencies are network round trips measured from this machine, not provider inference time — network-dependent, and re-measure before betting on them.
 
@@ -29,7 +31,9 @@ Hosted latencies are network round trips measured from this machine, not provide
 
 ‡ Measured against a same-session v2 at 40 ms, through an unofficial fp16 Core ML conversion; FluidVoice publishes only a `.nemo`, which scores the same 2.93% under NeMo. Pro is Mini's short-dictation accuracy at 2.6× v2's disk: it wins long-form only as the `.nemo` (7.23% vs 8.11%), loses it through FluidAudio (9.17%), is 41% slower on audio past 15 s, and hits 3/18 bare dictionary terms to v2's 5. Its `.nemo` emits `<unk>` tokens, and its clean mode spells acronyms out.
 
-**Scribe v2 is the first engine to beat Parakeet on accuracy**, at half the error rate, and it wins every e2e cleanup column except s1-mini's. It costs 583 ms more per utterance, a network, and an account. Parakeet remains the only engine that is free, offline, and instant. Groq's whisper is the same weights as the local whisper at the same speed — hosting whisper buys nothing on an M4 Pro. Gemini-as-engine is the slowest by an order of magnitude and paraphrases what it hears. Voz is the fastest and the least accurate: the same Parakeet v3 weights FluidAudio runs at 2.93%, compressed onto Desert Ant's runtime, clip final words and lose another three points for a 3 ms gain.
+§ Measured against a same-session v2 at 39.4 ms via Python `mlx-audio` (`#1281`). 2.0 8-bit (2.57 GB) is the first local engine on this corpus to beat v2 on Stage 1 (1.46% vs 1.95%). Nano 8-bit (568 MB, identical WER to Nano bf16 across every stage) ties v2 on Stage 1 (1.95%), beats it on short-dictation latency (33.5 ms vs 39.4 ms), long-form WER (7.05% vs 8.11%), seam drift (6 vs 15 changed words), and meta-speech retention. The native C++/Metal follow-up in [cohere-transcribe-2-gguf](cohere-transcribe-2-gguf/) (`transcribe.cpp` with official SwiftPM `.xcframework` bindings) matches MLX's accuracy and `33.4–33.5 ms` short latency at `335 MB` (`Q4_K_M`) / `528 MB` (`Q8_0`), cuts warm load to `90–98 ms`, and drops native process memory to `171–191 MiB` RSS (`214–234 MiB` `phys_footprint`) via Metal mmap; across 1–5.5 min recordings it scales linearly with zero chunk-induced accuracy drift (`1.9 s` for 5.5 min vs v2's `0.78 s`).
+
+**Scribe v2 is the first engine to beat Parakeet on accuracy**, at half the error rate, and it wins every e2e cleanup column except s1-mini's. Cohere Transcribe 2.0 is the first _local_ engine to beat Parakeet on Stage 1, and Nano 8-bit is the first local engine to match v2's Stage 1 accuracy while beating its short-dictation speed, though native Swift support (`FluidAudio` or `mlx-audio-swift`) has not landed yet. Parakeet remains the shipping engine that is free, offline, Core ML native, and 105 MiB warm. Groq's whisper is the same weights as the local whisper at the same speed — hosting whisper buys nothing on an M4 Pro. Gemini-as-engine is the slowest by an order of magnitude and paraphrases what it hears. Voz is the fastest and the least accurate: the same Parakeet v3 weights FluidAudio runs at 2.93%, compressed onto Desert Ant's runtime, clip final words and lose another three points for a 3 ms gain.
 
 Parakeet's one measured weakness is unchanged: it deletes meta-speech (quote/unquote, spelled letters) that every other engine hears. With Scribe's raw, the spelled-name entry converts.
 

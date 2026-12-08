@@ -43,6 +43,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model", default=MODEL)
     parser.add_argument("--revision", default=REVISION)
     parser.add_argument("--language", default="en")
+    parser.add_argument(
+        "--transcript-mode",
+        choices=("verbatim", "clean"),
+        help="Cohere Transcribe 2 transcript mode (omitted for v1)",
+    )
     parser.add_argument("--max-tokens", type=int, default=256)
     parser.add_argument(
         "--quantization", choices=("none", "4bit", "8bit"), default="none"
@@ -105,15 +110,18 @@ def main() -> int:
     if missing:
         raise FileNotFoundError(f"missing recording: {missing[0]}")
 
+    generate_kwargs: dict[str, object] = {
+        "sample_rate": 16000,
+        "language": args.language,
+        "max_tokens": args.max_tokens,
+    }
+    if args.transcript_mode is not None:
+        generate_kwargs["transcript_mode"] = args.transcript_mode
+
     weights, download_seconds = resolve_weights(args)
     started = time.monotonic()
     model = load_model(args, weights)
-    model.generate(
-        read_samples(recordings[0][1]),
-        sample_rate=16000,
-        language=args.language,
-        max_tokens=args.max_tokens,
-    )
+    model.generate(read_samples(recordings[0][1]), **generate_kwargs)
     load_seconds = time.monotonic() - started
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
@@ -121,12 +129,7 @@ def main() -> int:
         for entry, wav in recordings:
             samples = read_samples(wav)
             started = time.monotonic()
-            result = model.generate(
-                samples,
-                sample_rate=16000,
-                language=args.language,
-                max_tokens=args.max_tokens,
-            )
+            result = model.generate(samples, **generate_kwargs)
             latency_ms = (time.monotonic() - started) * 1000
             transcript = result.text.strip()
             sink.write(
@@ -153,13 +156,16 @@ def main() -> int:
         quantization = (
             "" if args.quantization == "none" else f" mlx-{args.quantization}"
         )
+        mode = "" if args.transcript_mode is None else f" {args.transcript_mode}"
         runtime = {
-            "identity": f"{args.model}@{args.revision}{quantization}",
+            "identity": f"{args.model}@{args.revision}{quantization}{mode}",
             "stage": args.stage.name,
             "entries": len(recordings),
             "loadSeconds": load_seconds,
             "peakResidentBytes": peak,
-            "modelBytes": sum(f.stat().st_size for f in weights.iterdir()),
+            "modelBytes": sum(
+                f.stat().st_size for f in weights.rglob("*") if f.is_file()
+            ),
         }
         if download_seconds is not None:
             runtime["downloadSeconds"] = download_seconds

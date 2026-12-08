@@ -1,5 +1,7 @@
 # Profiles, decided from the measurements
 
+> **Historical snapshot.** The shipped profile lineup has moved on since this evaluation — see [docs/designs/04-profiles.md](../../../../designs/04-profiles.md) and [Profiles.swift](../../../../../../Packages/AppSettings/Sources/AppSettings/Profiles.swift) for the current source of truth, and [results/README.md](README.md) for newer engine measurements (including Cohere Transcribe 2).
+
 [Ticket 47](../../../tickets/47-cleanup-endpoint-profiles.md) proposes three profiles and names a candidate stack for each, pending round-3 numbers. The numbers are in. This file answers each profile with the stack that wins it, the cells that prove it, and the one place a hosted engine changes the answer.
 
 Every number is from this corpus: one voice, one built-in microphone, 27 stage-3 entries, 25 stage-1, 24 stage-2. Hosted latencies are network round trips from this machine and depend on the connection.

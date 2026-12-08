@@ -1,0 +1,8 @@
+{
+  "entries": 27,
+  "identity": "mlx-community/cohere-transcribe-2.0-nano-8bit@a672c2ff33b580749bd81473b4526a1a0b021e9f verbatim",
+  "loadSeconds": 0.15176162496209145,
+  "modelBytes": 568348043,
+  "peakResidentBytes": 703627264,
+  "stage": "stage3-polish.jsonl"
+}
