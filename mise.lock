@@ -31,44 +31,44 @@ url = "https://github.com/cpisciotta/xcbeautify/releases/download/3.2.1/xcbeauti
 url_api = "https://api.github.com/repos/cpisciotta/xcbeautify/releases/assets/388376615"
 
 [[tools."aqua:jdx/jactionlint"]]
-version = "2.7.0"
+version = "2.7.1"
 backend = "aqua:jdx/jactionlint"
-specifiers = ["2.7.0"]
+specifiers = ["2.7.1"]
 
 [tools."aqua:jdx/jactionlint"."platforms.linux-arm64"]
-checksum = "sha256:a615936cb17f36a9a6472d3a402a0752403b49c5cf18c1820cdbc74012759fa4"
-url = "https://github.com/jdx/jactionlint/releases/download/v2.7.0/jactionlint_2.7.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/804234317"
+checksum = "sha256:a299fff0ccb1aafe4b34ad28912ba0325a45f712ead9cff7ed1a833f3ba78f74"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.7.1/jactionlint_2.7.1_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/837797697"
 provenance = "github-attestations"
 
 [tools."aqua:jdx/jactionlint"."platforms.linux-arm64-musl"]
-checksum = "sha256:a615936cb17f36a9a6472d3a402a0752403b49c5cf18c1820cdbc74012759fa4"
-url = "https://github.com/jdx/jactionlint/releases/download/v2.7.0/jactionlint_2.7.0_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/804234317"
+checksum = "sha256:a299fff0ccb1aafe4b34ad28912ba0325a45f712ead9cff7ed1a833f3ba78f74"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.7.1/jactionlint_2.7.1_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/837797697"
 provenance = "github-attestations"
 
 [tools."aqua:jdx/jactionlint"."platforms.linux-x64"]
-checksum = "sha256:a86405db17b2dd04c0b431d07da7c4cc3ff49f13f5b3c0f72d732d72af4bee7a"
-url = "https://github.com/jdx/jactionlint/releases/download/v2.7.0/jactionlint_2.7.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/804234322"
+checksum = "sha256:4aea8bb6a67b0a08820d6990a9abcede410ceff0b357d51ae6c854840a53fdbb"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.7.1/jactionlint_2.7.1_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/837797694"
 provenance = "github-attestations"
 
 [tools."aqua:jdx/jactionlint"."platforms.linux-x64-musl"]
-checksum = "sha256:a86405db17b2dd04c0b431d07da7c4cc3ff49f13f5b3c0f72d732d72af4bee7a"
-url = "https://github.com/jdx/jactionlint/releases/download/v2.7.0/jactionlint_2.7.0_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/804234322"
+checksum = "sha256:4aea8bb6a67b0a08820d6990a9abcede410ceff0b357d51ae6c854840a53fdbb"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.7.1/jactionlint_2.7.1_linux_amd64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/837797694"
 provenance = "github-attestations"
 
 [tools."aqua:jdx/jactionlint"."platforms.macos-arm64"]
-checksum = "sha256:2d5b5cad53212b5d6eee235596715c24d25acbcdbe73e347fe49785395458814"
-url = "https://github.com/jdx/jactionlint/releases/download/v2.7.0/jactionlint_2.7.0_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/804234243"
+checksum = "sha256:963e891df3b04f4144ce1add18fcb3e7d54d2b56c9d8f2f4546eaadd29960bd7"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.7.1/jactionlint_2.7.1_darwin_arm64.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/837797788"
 provenance = "github-attestations"
 
 [tools."aqua:jdx/jactionlint"."platforms.windows-x64"]
-checksum = "sha256:61909e844575bf04f0418df0d1e1aa2674bff760597f85fa64eccbcee5cfdc86"
-url = "https://github.com/jdx/jactionlint/releases/download/v2.7.0/jactionlint_2.7.0_windows_amd64.zip"
-url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/804234375"
+checksum = "sha256:acf967bc9d07d2094ceb5b7a66f437cc5621dd9d58e3f3b63834e682ef72c21d"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.7.1/jactionlint_2.7.1_windows_amd64.zip"
+url_api = "https://api.github.com/repos/jdx/jactionlint/releases/assets/837797869"
 provenance = "github-attestations"
 
 [[tools.biome]]
@@ -186,44 +186,44 @@ checksum = "sha256:92c4bb848af5c8128d4600a93f45e49b89ed953d885c60092459303a5d80e
 url = "https://github.com/SolaWing/xcode-build-server/archive/refs/tags/v1.3.0.tar.gz"
 
 [[tools.ruff]]
-version = "0.17.6"
+version = "0.17.7"
 backend = "aqua:astral-sh/ruff"
-specifiers = ["0.17.6"]
+specifiers = ["0.17.7"]
 
 [tools.ruff."platforms.linux-arm64"]
-checksum = "sha256:d4eea36ee6228f6c6bbcf0aea4ebf66fe0e595eedc6cffe628d7b8ba3623390f"
-url = "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768306985"
+checksum = "sha256:e89128ab7eee13d3d641b40098146ad7d4171f70bbb11a358838dc019a9dede3"
+url = "https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/861229926"
 provenance = "github-attestations"
 
 [tools.ruff."platforms.linux-arm64-musl"]
-checksum = "sha256:dc96feed20df78c9498106cd2483e710a4db8b00b13a75954b2a37bc9f61e65c"
-url = "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-aarch64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768306997"
+checksum = "sha256:884bfa9e9b31a667ae92354a9ed8726db026202dd7e4acc8796c705c288793e9"
+url = "https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/861229948"
 provenance = "github-attestations"
 
 [tools.ruff."platforms.linux-x64"]
-checksum = "sha256:94b33791f48cd54ab35ad673a443a5c001d3e6d87effeaba9899070b700d45f3"
-url = "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768307340"
+checksum = "sha256:1dedddb9cf7cf14b1e15192a5b8fc916a0fcab9517ada3a1a861f9cbcdd3a3cf"
+url = "https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/861230388"
 provenance = "github-attestations"
 
 [tools.ruff."platforms.linux-x64-musl"]
-checksum = "sha256:3c8d5a4264558df8b1587ce32409b658069b6a1ef5bfe4d279431eb1db62a183"
-url = "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-unknown-linux-musl.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768307355"
+checksum = "sha256:f1be1196d663ca7cb4809fdb9fa1739987e6b4bde5a34b3b699d489199cdc212"
+url = "https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/861230413"
 provenance = "github-attestations"
 
 [tools.ruff."platforms.macos-arm64"]
-checksum = "sha256:72a886253072cd1bb6a5978a33a5a7add848ee315a8b0f1589f164a11c26328d"
-url = "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768306954"
+checksum = "sha256:85eeaf4bebec0a151e030f923096612a2a4eb6b55c676a8842f407ad2fac5ccf"
+url = "https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/861229879"
 provenance = "github-attestations"
 
 [tools.ruff."platforms.windows-x64"]
-checksum = "sha256:00c5d5793d308e8575b16b7303527110dd49bd02d46db0a8668b0eefdca14c2e"
-url = "https://github.com/astral-sh/ruff/releases/download/0.17.6/ruff-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/768307328"
+checksum = "sha256:e19951c2aaa3df1a94259d2f56e02e3e7eeffa4d275c094b559d1adf9dd0d7a1"
+url = "https://github.com/astral-sh/ruff/releases/download/0.17.7/ruff-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/ruff/releases/assets/861230293"
 provenance = "github-attestations"
 
 [[tools.shellcheck]]
@@ -268,45 +268,45 @@ url = "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellche
 url_api = "https://api.github.com/repos/koalaman/shellcheck/releases/assets/825569174"
 
 [[tools.swiftformat]]
-version = "0.64.7"
+version = "0.64.8"
 backend = "github:nicklockwood/SwiftFormat"
-specifiers = ["0.64.7"]
+specifiers = ["0.64.8"]
 
 [tools.swiftformat.options]
 no_app = "true"
 
 [tools.swiftformat."platforms.linux-arm64"]
-checksum = "sha256:f42267d050f863047f6a90a1e268dd90e2145ab6c81144c304afbdc438617efd"
+checksum = "sha256:ea69b64331f3ea01a508198fee2eb62c1888ac2af1e20e07a3b85458428db996"
 checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat_linux_aarch64.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/747332882"
+url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat_linux_aarch64.zip"
+url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326359"
 
 [tools.swiftformat."platforms.linux-arm64-musl"]
-checksum = "sha256:f42267d050f863047f6a90a1e268dd90e2145ab6c81144c304afbdc438617efd"
+checksum = "sha256:ea69b64331f3ea01a508198fee2eb62c1888ac2af1e20e07a3b85458428db996"
 checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat_linux_aarch64.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/747332882"
+url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat_linux_aarch64.zip"
+url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326359"
 
 [tools.swiftformat."platforms.linux-x64"]
-checksum = "sha256:819aea026e1c630f46b234ed84481e56d9eb3cfe7024cd51b1af55169c8e13bb"
+checksum = "sha256:948ceac1e546861725c884027d67af936ceeea0e28ef52d269893e625559ce32"
 checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat_linux.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/747332872"
+url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat_linux.zip"
+url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326350"
 
 [tools.swiftformat."platforms.linux-x64-musl"]
-checksum = "sha256:819aea026e1c630f46b234ed84481e56d9eb3cfe7024cd51b1af55169c8e13bb"
+checksum = "sha256:948ceac1e546861725c884027d67af936ceeea0e28ef52d269893e625559ce32"
 checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat_linux.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/747332872"
+url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat_linux.zip"
+url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326350"
 
 [tools.swiftformat."platforms.macos-arm64"]
-checksum = "sha256:e82e224325cbd3403fc7b68caf6c917926dc106de3af875fca4b87e3c4634038"
+checksum = "sha256:0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b"
 checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/747332879"
+url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat.zip"
+url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326351"
 
 [tools.swiftformat."platforms.windows-x64"]
-checksum = "sha256:e82e224325cbd3403fc7b68caf6c917926dc106de3af875fca4b87e3c4634038"
+checksum = "sha256:0e72c4bbd35c795723fcb1d9baf672eecac1a9569fed1bd8afc2f79f0c0ce67b"
 checksum_source = "mise-versions"
-url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.7/swiftformat.zip"
-url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/747332879"
+url = "https://github.com/nicklockwood/SwiftFormat/releases/download/0.64.8/swiftformat.zip"
+url_api = "https://api.github.com/repos/nicklockwood/SwiftFormat/releases/assets/842326351"
