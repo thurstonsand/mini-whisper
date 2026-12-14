@@ -348,8 +348,7 @@ private struct HistoryRow: View {
     .accessibilityLabel(rowText)
     .accessibilityPaintState(
       AccessibilityID.historyRowState(entry.id), label: "History row highlight",
-      value:
-      "Grey \(showsGrey ? "on" : "off"); Cursor \(showsKeyboardCursor ? "on" : "off"); Copied \(isCopied ? "on" : "off")",
+      value: "Grey \(showsGrey ? "on" : "off"); Cursor \(showsKeyboardCursor ? "on" : "off"); Copied \(isCopied ? "on" : "off")",
     )
   }
 

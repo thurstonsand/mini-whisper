@@ -129,8 +129,7 @@ func loadSamples(_ url: URL) throws -> [Float] {
   let file = try AVAudioFile(forReading: url)
   guard file.fileFormat.sampleRate == 16000, file.fileFormat.channelCount == 1 else {
     throw ReplayError(
-      description:
-      "\(url.lastPathComponent) is \(file.fileFormat.sampleRate) Hz × \(file.fileFormat.channelCount)ch, expected 16 kHz mono",
+      description: "\(url.lastPathComponent) is \(file.fileFormat.sampleRate) Hz × \(file.fileFormat.channelCount)ch, expected 16 kHz mono",
     )
   }
   let format = AVAudioFormat(

@@ -165,8 +165,7 @@ struct AssetInstaller {
 
   private func listFiles(_ repository: PinnedRepository) async throws -> [RemoteFile] {
     var components = URLComponents(
-      string:
-      "https://huggingface.co/api/models/\(repository.repository)/tree/\(repository.revision)",
+      string: "https://huggingface.co/api/models/\(repository.repository)/tree/\(repository.revision)",
     )!
     components.queryItems = [URLQueryItem(name: "recursive", value: "true")]
     let (data, response) = try await session.data(from: components.url!)
@@ -296,8 +295,7 @@ struct AssetInstaller {
       }
       .joined(separator: "/")
     return URL(
-      string:
-      "https://huggingface.co/\(repository.repository)/resolve/\(repository.revision)/\(encodedPath)",
+      string: "https://huggingface.co/\(repository.repository)/resolve/\(repository.revision)/\(encodedPath)",
     )!
   }
 

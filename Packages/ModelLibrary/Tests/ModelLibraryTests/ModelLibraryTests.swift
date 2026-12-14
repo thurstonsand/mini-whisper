@@ -215,7 +215,7 @@ struct LibraryDeletionTests {
     #expect(try library.validate(.gate) == hub.bytes(of: .gate))
   }
 
-  @Test func `a download nobody waits on stops and leaves nothing installed`() async throws {
+  @Test func `a download nobody waits on stops and leaves nothing installed`() async {
     let root = LibraryFixture.temporaryRoot()
     defer { try? FileManager.default.removeItem(at: root) }
     let hub = StubHub(holdsFiles: true)
