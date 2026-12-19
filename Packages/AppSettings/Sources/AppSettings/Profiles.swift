@@ -274,10 +274,27 @@ public struct Credential: Hashable, Sendable {
 /// A cleanup pass over an OpenAI-compatible endpoint. Endpoint and model are optional because an
 /// unfinished Custom profile is a real state; a factory profile always has both.
 public struct EndpointLeg: Equatable, Sendable {
+  // MARK: Public
+
   public let endpoint: URL?
   public let model: String?
-  public let reasoningEffort: ReasoningEffort
   public let credential: Credential?
+
+  public var reasoningLevels: [ReasoningEffort] {
+    // Google translates `none` to MINIMAL, which Hydrogen rejects. Proxies may map it differently.
+    if credential == Credential(.google), model == ProfileSettings.hydrogen {
+      return [.modelDecides, .low, .medium, .high]
+    }
+    return ReasoningEffort.levels(for: endpoint)
+  }
+
+  public var reasoningEffort: ReasoningEffort {
+    requestedEffort == .off && !reasoningLevels.contains(.off) ? .low : requestedEffort
+  }
+
+  // MARK: Internal
+
+  let requestedEffort: ReasoningEffort
 }
 
 // MARK: - CleanupLeg
@@ -453,7 +470,6 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
 
   public static let defaults = ProfileSettings(active: .everyday, overrides: [:], custom: .defaults)
 
-  public var active: ProfileID
   public private(set) var overrides: [ProfileID: EndpointOverride]
   public var custom: CustomProfileSettings
   /// Each profile's reasoning effort, where the user chose one other than the profile's own:
@@ -461,11 +477,19 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
   public private(set) var reasoning: [ProfileID: ReasoningEffort] = [:]
   /// Each profile's Expanded context, where the user chose one other than the default.
   public private(set) var screenContext: [ProfileID: ScreenContextMode] = [:]
-  /// Set while an upgraded profile has not yet been answered (Haiku → Gemini or Scribe → Cohere).
+  /// Set until the user answers a profile upgrade question.
   public private(set) var retirement: ProfileRetirement?
   /// A legacy `scribeOverride` decoded from an older settings file, held in memory until startup
   /// Keychain migration carries it into `ScribeRetirement` (if active on Most accurate).
   public private(set) var legacyScribeOverride: EndpointOverride?
+
+  public var active: ProfileID {
+    didSet {
+      if active != oldValue {
+        retirement = nil
+      }
+    }
+  }
 
   public var haikuRetirement: HaikuRetirement? {
     if case let .haiku(retired) = retirement {
@@ -489,6 +513,10 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     profile(active)
   }
 
+  public var hasCustomSetup: Bool {
+    custom != .defaults || reasoning[.custom] != nil || screenContext[.custom] != nil
+  }
+
   public func profile(_ id: ProfileID) -> Profile {
     let definition = Self.definition(id)
     if definition.cleansLocally {
@@ -502,8 +530,8 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     guard let factory = definition.factory else {
       let leg = EndpointLeg(
         endpoint: custom.endpoint, model: custom.model,
-        reasoningEffort: reasoning[id] ?? ownReasoningEffort(id),
         credential: custom.endpoint.map(Credential.init(endpoint:)),
+        requestedEffort: reasoning[id] ?? ownReasoningEffort(id),
       )
       let engineCredential: Credential? =
         if custom.engine.isHosted {
@@ -523,8 +551,8 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     let resolvedEndpoint = override?.endpoint ?? factory.endpoint
     let leg = EndpointLeg(
       endpoint: resolvedEndpoint, model: override?.model ?? factory.model,
-      reasoningEffort: reasoning[id] ?? ownReasoningEffort(id),
       credential: Credential(endpoint: resolvedEndpoint),
+      requestedEffort: reasoning[id] ?? ownReasoningEffort(id),
     )
     let engineCredential: Credential? =
       if let provider = definition.engineProvider {
@@ -575,32 +603,10 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     screenContext[id] = mode == .profileDefault ? nil : mode
   }
 
-  /// Haiku goes on as the user had it, in Custom, which it replaces. It reads the screen from a
-  /// screenshot, where Haiku gains the most. Activating Custom is the
-  /// caller's, so it switches the way any other choice of profile does.
-  public mutating func keepHaikuInCustom() {
-    guard let retired = haikuRetirement else {
-      preconditionFailure("No Haiku setup is waiting to be kept")
-    }
-    custom = CustomProfileSettings(
-      engine: .parakeet, speech: nil, cleanupEnabled: true, endpoint: retired.endpoint,
-      model: retired.model, boostsVocabulary: false,
-    )
-    setReasoningEffort(retired.reasoningEffort, for: .custom)
-    setScreenContextMode(.screenshot, for: .custom)
-    retirement = nil
-  }
-
-  /// Everyday stays on Hydrogen, and the Haiku setup is forgotten.
-  public mutating func acceptHydrogen() {
-    precondition(haikuRetirement != nil, "No Haiku setup is waiting to be replaced")
-    retirement = nil
-  }
-
   /// Recorded once when Keychain migration finds legacy `profile.accurate.elevenlabs` while Most
   /// accurate is active.
   public mutating func noteLegacyAccurateScribe() {
-    guard active == .accurate, retirement == nil else {
+    guard active == .accurate, retirement == nil || retirement == .hydrogen else {
       legacyScribeOverride = nil
       return
     }
@@ -608,33 +614,47 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     legacyScribeOverride = nil
   }
 
-  /// Most accurate's Scribe setup goes on in Custom (replacing what Custom had), with Google
-  /// cleanup, reasoning Off, vocabulary boosting on (`keyterms`), and Most accurate's Expanded
-  /// context carried over. Activating Custom is the caller's.
-  public mutating func keepScribeInCustom() {
-    guard let retired = scribeRetirement else {
-      preconditionFailure("No Scribe setup is waiting to be kept")
+  /// Copy the active stack and restore only the parts the upgrade replaced. The caller selects
+  /// Custom through the normal profile picker path so the engine and model listing follow it.
+  public mutating func keepRetiredInCustom() {
+    let source = activeProfile
+    guard let retirement, let leg = source.endpointLeg else {
+      preconditionFailure("No retired profile is waiting to be kept")
     }
-    let accurate = profile(.accurate)
-    let factory = Self.definition(.accurate).factory!
-    custom = CustomProfileSettings(
-      engine: .scribe, speech: retired.speech, cleanupEnabled: true,
-      endpoint: accurate.endpointLeg?.endpoint ?? factory.endpoint,
-      model: accurate.endpointLeg?.model ?? factory.model,
-      boostsVocabulary: true,
+    var setup = CustomProfileSettings(
+      engine: source.engine, cleanupEnabled: true, endpoint: leg.endpoint,
+      model: leg.model, boostsVocabulary: source.boostsVocabulary,
     )
-    setReasoningEffort(reasoning[.accurate] ?? .off, for: .custom)
-    setScreenContextMode(screenContextMode(for: .accurate), for: .custom)
-    retirement = nil
-    legacyScribeOverride = nil
+    var effort = leg.reasoningEffort
+    var context = screenContextMode(for: active)
+    switch retirement {
+    case .hydrogen:
+      setup.model = Self.hydrogen
+      if effort == .off { effort = .low }
+    case let .haiku(previous):
+      setup.endpoint = previous.endpoint
+      setup.model = previous.model
+      effort = previous.reasoningEffort
+      context = .screenshot
+    case let .scribe(previous):
+      setup.engine = .scribe
+      setup.speech = previous.speech
+      setup.boostsVocabulary = true
+    }
+    custom = setup
+    setReasoningEffort(effort, for: .custom)
+    setScreenContextMode(context, for: .custom)
+    finishRetirement()
   }
 
-  /// Most accurate moves onto Cohere Transcribe 2, and the Scribe retirement question is cleared.
-  public mutating func acceptCohere() {
-    precondition(scribeRetirement != nil, "No Scribe setup is waiting to be replaced")
+  public mutating func finishRetirement() {
+    precondition(retirement != nil, "No profile upgrade pending")
     retirement = nil
-    legacyScribeOverride = nil
   }
+
+  // MARK: Fileprivate
+
+  fileprivate static let hydrogen = "gemini-4-hydrogen"
 
   // MARK: Private
 
@@ -648,6 +668,11 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
     var factory: FactoryEndpoint?
   }
 
+  private static let gemini = FactoryEndpoint(
+    endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")!,
+    model: "gemini-helium", reasoningEffort: .off, provider: .google,
+  )
+
   private static func definition(_ id: ProfileID) -> Definition {
     switch id {
     case .everyday:
@@ -655,10 +680,7 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         name: "Everyday",
         tagline: "Speech stays on this Mac; transcripts go to Google for cleanup.",
         symbol: "sparkles",
-        factory: FactoryEndpoint(
-          endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")!,
-          model: "gemini-4-hydrogen", reasoningEffort: .off, provider: .google,
-        ),
+        factory: gemini,
       )
     case .offline:
       Definition(
@@ -671,10 +693,7 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
         name: "Most accurate",
         tagline: "The fewest mistakes. Speech stays on this Mac; transcripts go to Google.",
         symbol: "scope", engine: .cohere,
-        factory: FactoryEndpoint(
-          endpoint: URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")!,
-          model: "gemini-4-hydrogen", reasoningEffort: .off, provider: .google,
-        ),
+        factory: gemini,
       )
     case .cerebras:
       Definition(
@@ -713,8 +732,12 @@ public struct ProfileSettings: Codable, Equatable, Sendable {
 // MARK: Codable
 
 extension ProfileSettings {
+  private static let heliumRevision = 1
+  private static let factoryRevision = heliumRevision
+
   private enum CodingKeys: String, CodingKey {
     case active
+    case factoryRevision
     case overrides
     case custom
     case scribeOverride
@@ -771,6 +794,12 @@ extension ProfileSettings {
     } else {
       self.active = .everyday
     }
+    let revision = try container.decodeIfPresent(Int.self, forKey: .factoryRevision) ?? 0
+    if revision < Self.heliumRevision, retirement == nil,
+       self.active == .everyday || self.active == .accurate, self.overrides[self.active] == nil
+    {
+      retirement = .hydrogen
+    }
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -784,6 +813,7 @@ extension ProfileSettings {
     if !screenContext.isEmpty {
       try container.encode(screenContext, forKey: .screenContext)
     }
+    try container.encode(Self.factoryRevision, forKey: .factoryRevision)
     try container.encodeIfPresent(retirement, forKey: .retirement)
   }
 
@@ -806,6 +836,7 @@ extension ProfileSettings {
 
 /// One-time migration prompts persisted in settings until answered.
 public enum ProfileRetirement: Codable, Equatable, Sendable {
+  case hydrogen
   case haiku(HaikuRetirement)
   case scribe(ScribeRetirement)
 }
@@ -830,7 +861,7 @@ public struct ScribeRetirement: Codable, Equatable, Sendable {
 
 /// Everyday cleaned with Claude Haiku until Gemini 4 Hydrogen replaced it. A settings file from
 /// before then that still names the Haiku profile active is read as Everyday plus this: what the
-/// user had Haiku set to, held until they choose Hydrogen or keep Haiku in Custom.
+/// user had Haiku set to, held until they choose Gemini or keep Haiku in Custom.
 public struct HaikuRetirement: Codable, Equatable, Sendable {
   public static let profileID = "haiku"
   public static let endpoint = URL(string: "https://api.anthropic.com/v1")!

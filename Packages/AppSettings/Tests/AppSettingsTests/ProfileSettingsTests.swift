@@ -4,19 +4,98 @@ import Testing
 import TranscriptCleanup
 
 struct ProfileSettingsTests {
-  @Test func `the default profile cleans through Google on Hydrogen without reasoning`() throws {
+  @Test func `the default profile cleans through Google on Helium without reasoning`() throws {
     let target = try #require(MiniWhisperSettings.defaults.cleanupTarget)
 
     #expect(
       target.configuration.endpoint
         == URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"),
     )
-    #expect(target.configuration.model == "gemini-4-hydrogen")
+    #expect(target.configuration.model == "gemini-helium")
     #expect(target.configuration.reasoningEffort == .off)
     #expect(target.configuration.timeout == CleanupConfiguration.defaultTimeout)
     #expect(target.credential?.account == "credential.google")
     #expect(MiniWhisperSettings.defaults.activeProfile.engine == .parakeet)
     #expect(!MiniWhisperSettings.defaults.activeProfile.boostsVocabulary)
+  }
+
+  @Test(arguments: [ProfileID.everyday, .accurate])
+  func `the Gemini choice survives relaunch and only keeping switches to Custom`(
+    id: ProfileID,
+  ) throws {
+    let old = Data(#"{"profiles":{"active":"\#(id.rawValue)"}}"#.utf8)
+    let pending = try SettingsCoding.decode(SettingsCoding.encode(SettingsCoding.decode(old)))
+    #expect(pending.profiles.retirement == .hydrogen)
+    #expect(pending.cleanupTarget?.configuration.model == "gemini-helium")
+    for keep in [true, false] {
+      var settings = pending
+      if keep {
+        settings.profiles.keepRetiredInCustom()
+        settings.profiles.active = .custom
+      } else {
+        settings.profiles.finishRetirement()
+      }
+      var saved = try SettingsCoding.decode(SettingsCoding.encode(settings))
+      #expect(saved.profiles.retirement == nil)
+      #expect(saved.profiles.active == (keep ? .custom : id))
+      let leg = try #require(saved.activeProfile.endpointLeg)
+      #expect(leg.model == (keep ? "gemini-4-hydrogen" : "gemini-helium"))
+      #expect(leg.reasoningEffort == (keep ? .low : .off))
+      #expect(leg.reasoningLevels.contains(.off) == !keep)
+      #expect(leg.credential == Credential(.google))
+
+      saved.profiles.active = id == .everyday ? .accurate : .everyday
+      let switched = try SettingsCoding.decode(SettingsCoding.encode(saved))
+      #expect(switched.profiles.retirement == nil)
+      #expect(switched.cleanupTarget?.configuration.model == "gemini-helium")
+      #expect(switched.cleanupTarget?.configuration.reasoningEffort == .off)
+    }
+  }
+
+  @Test func `an unanswered upgrade does not follow a profile switch`() throws {
+    var settings = try SettingsCoding.decode(Data(#"{"profiles":{"active":"everyday"}}"#.utf8))
+    #expect(settings.profiles.retirement == .hydrogen)
+    settings.profiles.active = .accurate
+    #expect(settings.profiles.retirement == nil)
+    #expect(try SettingsCoding.decode(SettingsCoding.encode(.defaults)).profiles.retirement == nil)
+  }
+
+  @Test func `keeping Hydrogen preserves the other model and explicit reasoning`() throws {
+    let old = Data(#"{"profiles":{"active":"accurate","overrides":{"everyday":{"model":"other"}},"reasoning":{"accurate":"high"}}}"#
+      .utf8)
+    var settings = try SettingsCoding.decode(old)
+    #expect(settings.profiles.retirement == .hydrogen)
+    settings.profiles.keepRetiredInCustom()
+    settings.profiles.active = .custom
+    #expect(settings.profiles.profile(.everyday).endpointLeg?.model == "other")
+    #expect(settings.cleanupTarget?.configuration.reasoningEffort == .high)
+  }
+
+  @Test func `an endpoint override follows the factory model without a Google prompt`() throws {
+    let proxy = Data(#"{"profiles":{"active":"everyday","overrides":{"everyday":{"endpoint":"https://proxy.example/v1"}}}}"#
+      .utf8)
+    var settings = try SettingsCoding.decode(proxy)
+    #expect(settings.profiles.retirement == nil)
+    #expect(settings.cleanupTarget?.configuration.model == "gemini-helium")
+    settings.profiles.setModel("gemini-4-hydrogen", for: .everyday)
+    settings.profiles.setReasoningEffort(.off, for: .everyday)
+    #expect(settings.cleanupTarget?.configuration.reasoningEffort == .off)
+    try settings.profiles.setEndpoint(
+      #require(URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")),
+      for: .everyday,
+    )
+    #expect(settings.cleanupTarget?.configuration.reasoningEffort == .low)
+  }
+
+  @Test(arguments: [ProfileID.offline, .custom, .cerebras])
+  func `other profiles skip the Gemini question even after switching`(id: ProfileID) throws {
+    let old = Data(#"{"profiles":{"active":"\#(id.rawValue)"}}"#.utf8)
+    var settings = try SettingsCoding.decode(old)
+    #expect(settings.profiles.retirement == nil)
+    settings.profiles.active = .everyday
+    let saved = try SettingsCoding.decode(SettingsCoding.encode(settings))
+    #expect(saved.profiles.retirement == nil)
+    #expect(saved.cleanupTarget?.configuration.model == "gemini-helium")
   }
 
   /// A file from before Hydrogen replaced Haiku, where the user had pointed Haiku at a proxy and
@@ -38,13 +117,13 @@ struct ProfileSettingsTests {
     #expect(retired.reasoningEffort == .off)
     #expect(profiles.profile(.cerebras).endpointLeg?.model == "llama-4-scout")
 
-    var hydrogen = profiles
-    hydrogen.acceptHydrogen()
-    #expect(hydrogen.haikuRetirement == nil)
-    #expect(hydrogen.custom == .defaults)
-    #expect(hydrogen.screenContext.isEmpty)
+    var gemini = profiles
+    gemini.finishRetirement()
+    #expect(gemini.haikuRetirement == nil)
+    #expect(gemini.custom == .defaults)
+    #expect(gemini.screenContext.isEmpty)
 
-    profiles.keepHaikuInCustom()
+    profiles.keepRetiredInCustom()
     profiles.active = .custom
     let leg = try #require(profiles.activeProfile.endpointLeg)
     #expect(profiles.haikuRetirement == nil)
@@ -84,7 +163,7 @@ struct ProfileSettingsTests {
     #expect(profile.engineCredential == nil)
     #expect(profile.assets == [.gate, .cohere])
     #expect(profile.credentials.map(\.account) == ["credential.google"])
-    #expect(target.configuration.model == "gemini-4-hydrogen")
+    #expect(target.configuration.model == "gemini-helium")
     #expect(
       target.configuration.endpoint.appending(path: "chat/completions").absoluteString
         == "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
@@ -331,7 +410,7 @@ struct ProfileSettingsTests {
 
     var profiles = try JSONDecoder().decode(ProfileSettings.self, from: file)
     #expect(profiles.active == .accurate)
-    #expect(profiles.retirement == nil)
+    #expect(profiles.retirement == .hydrogen)
 
     profiles.noteLegacyAccurateScribe()
     let roundTripped = try JSONDecoder().decode(
@@ -342,7 +421,7 @@ struct ProfileSettingsTests {
     #expect(retired.speech?.model == "scribe_v1")
 
     var keeping = roundTripped
-    keeping.keepScribeInCustom()
+    keeping.keepRetiredInCustom()
     keeping.active = .custom
     #expect(keeping.retirement == nil)
     #expect(keeping.custom.engine == .scribe)
@@ -350,7 +429,7 @@ struct ProfileSettingsTests {
     #expect(keeping.custom.cleanupEnabled)
     #expect(keeping.custom.endpoint
       == URL(string: "https://generativelanguage.googleapis.com/v1beta/openai"))
-    #expect(keeping.custom.model == "gemini-4-hydrogen")
+    #expect(keeping.custom.model == "gemini-helium")
     #expect(keeping.custom.boostsVocabulary)
     #expect(keeping.profile(.custom).endpointLeg?.reasoningEffort == .off)
     #expect(keeping.screenContextMode(for: .custom) == .screenshot)
@@ -360,7 +439,7 @@ struct ProfileSettingsTests {
     )
 
     var accepting = roundTripped
-    accepting.acceptCohere()
+    accepting.finishRetirement()
     #expect(accepting.retirement == nil)
     #expect(accepting.active == .accurate)
     #expect(accepting.custom == .defaults)

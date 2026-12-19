@@ -59,58 +59,30 @@ struct ProfilesPane: View {
     )
     // Asked once the Keychain has been read, so the question does not change under the reader.
     .alert(
-      retirementTitle,
+      profiles.upgrade?.title ?? "",
       isPresented: Binding(
         get: {
-          store.selection == .profiles && retirement != nil && profiles.storedKeys != nil
+          store.selection == .profiles && profiles.upgrade != nil && profiles.storedKeys != nil
         },
         set: { _ in },
       ),
-      presenting: retirement,
-    ) { retired in
-      switch retired {
-      case .haiku:
-        Button(hasGoogleKey ? "Switch to Gemini" : "Add a Google Key") {
-          store.send(.profiles(.retirementAnswered(.acceptHydrogen)))
-        }
-        .keyboardShortcut(.defaultAction)
-        Button("Keep Claude Haiku") {
-          store.send(.profiles(.retirementAnswered(.keepHaiku)))
-        }
-      case .scribe:
-        Button("Download Cohere Transcribe 2") {
-          store.send(.profiles(.retirementAnswered(.acceptCohere)))
-        }
-        .keyboardShortcut(.defaultAction)
-        Button("Keep ElevenLabs Scribe") {
-          store.send(.profiles(.retirementAnswered(.keepScribe)))
-        }
+      presenting: profiles.upgrade,
+    ) { upgrade in
+      Button(acceptanceTitle(upgrade.acceptance)) {
+        store.send(.profiles(.retirementAnswered(.useDefault)))
       }
-    } message: { retired in
-      Text(retirementMessage(for: retired))
+      .keyboardShortcut(.defaultAction)
+      Button("Keep \(upgrade.previous) in Custom") {
+        store.send(.profiles(.retirementAnswered(.keepInCustom)))
+      }
+    } message: { upgrade in
+      let warning = profiles.settings.profiles.hasCustomSetup
+        ? "\n\nKeeping \(upgrade.previous) replaces your current Custom profile." : ""
+      Text(upgrade.message + warning)
     }
   }
 
   // MARK: Private
-
-  private var retirement: ProfileRetirement? {
-    profiles.settings.profiles.retirement
-  }
-
-  private var hasGoogleKey: Bool {
-    profiles.storedKeys?[Credential(.google)] != nil
-  }
-
-  private var retirementTitle: String {
-    switch retirement {
-    case .haiku:
-      "Everyday now cleans up with Gemini"
-    case .scribe:
-      "Most accurate now runs on this Mac"
-    case nil:
-      ""
-    }
-  }
 
   private var profiles: ProfilesFeature.State {
     store.profiles
@@ -197,19 +169,14 @@ struct ProfilesPane: View {
     }
   }
 
-  private func retirementMessage(for retired: ProfileRetirement) -> String {
-    let replaces = profiles.settings.profiles.custom == .defaults
-      ? "" : " It replaces what Custom has now."
-    switch retired {
-    case .haiku:
-      let needs = hasGoogleKey ? "" : " It needs a Google key to switch, but"
-      let keep = hasGoogleKey ? " You can" : ""
-      return "Gemini 4 Hydrogen makes fewer mistakes than Claude Haiku.\(needs)\(keep) keep using "
-        + "Haiku by migrating to a Custom profile.\(replaces)"
-    case .scribe:
-      return "Cohere Transcribe 2 makes about as few mistakes as Scribe, is faster, and keeps "
-        + "your audio on this Mac. It’s a 1.4 GB download. You can keep using Scribe by moving it "
-        + "to Custom.\(replaces)"
+  private func acceptanceTitle(_ action: ProfilesFeature.Upgrade.Acceptance) -> String {
+    switch action {
+    case let .switchTo(model):
+      "Switch to \(model)"
+    case let .addKey(provider):
+      "Add a \(provider.displayName) Key"
+    case let .download(asset):
+      "Download \(asset.name)"
     }
   }
 }
@@ -825,8 +792,6 @@ private struct TimeoutRow: View {
 
 // MARK: - ReasoningRow
 
-/// Written straight through, like the timeout. Which levels a model accepts is the endpoint's
-/// call, and one it refuses fails that dictation's cleanup the way any rejected request does.
 private struct ReasoningRow: View {
   // MARK: Internal
 
@@ -851,7 +816,7 @@ private struct ReasoningRow: View {
   // MARK: Private
 
   private var options: [SettingsPopUpButton<ReasoningEffort>.Option] {
-    ReasoningEffort.levels(for: leg.endpoint).map { .init(value: $0, title: $0.title) }
+    leg.reasoningLevels.map { .init(value: $0, title: $0.title) }
   }
 }
 

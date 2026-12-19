@@ -107,7 +107,7 @@ import TranscriptCleanup
           case "api.anthropic.com":
             .models(["claude-haiku-5-5", "claude-sonnet-5-5"])
           case "generativelanguage.googleapis.com":
-            .models(["gemini-4-hydrogen", "gemini-3.8-flash"])
+            .models(["gemini-helium", "gemini-4-hydrogen", "gemini-3.8-flash"])
           default:
             .models(["gpt-oss-120b", "gpt-oss-20b"])
           }

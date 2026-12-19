@@ -7,6 +7,64 @@ import XCTest
 final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
   static let surfaces: Set<Surface> = [.settings]
 
+  @MainActor func testKeepHydrogen() {
+    assertLaws(on: "settings-profiles-hydrogen-retired", [
+      Law("Keeping Hydrogen moves Everyday’s setup to Custom with working reasoning") { app in
+        let keep = app.buttons["Keep Hydrogen in Custom"]
+        try require(keep.awaitHittable(timeout: 5))
+        XCTAssertTrue(app.staticTexts
+          .matching(NSPredicate(
+            format: "value CONTAINS %@",
+            "update Everyday to use it?",
+          ))
+          .firstMatch
+          .exists)
+        XCTAssertTrue(app.buttons["Switch to Helium"].exists)
+        XCTAssertTrue(app.staticTexts
+          .matching(NSPredicate(
+            format: "value CONTAINS %@", "replaces your current Custom profile",
+          ))
+          .firstMatch
+          .exists)
+        self.recordScreenshot("gemini-choice", screenshot: app.screenshot())
+        keep.click()
+        try require(keep.awaitNonExistence())
+        self.assertValue("Custom", of: app.popUpButtons["miniwhisper.profiles.picker"])
+        self.assertValue(
+          "gemini-4-hydrogen",
+          of: app.staticTexts["miniwhisper.profiles.model.value"],
+        )
+        self.assertValue("Low", of: app.popUpButtons["miniwhisper.profiles.reasoning"])
+        self.recordScreenshot("gemini-kept", screenshot: app.screenshot())
+      },
+    ])
+  }
+
+  @MainActor func testSwitchToHelium() {
+    assertLaws(on: "settings-profiles-accurate-hydrogen-retired", [
+      Law("Switching Most accurate uses Helium with reasoning off") { app in
+        let accept = app.buttons["Switch to Helium"]
+        try require(accept.awaitHittable(timeout: 5))
+        XCTAssertTrue(app.staticTexts
+          .matching(NSPredicate(
+            format: "value CONTAINS %@",
+            "update Most accurate to use it?",
+          ))
+          .firstMatch
+          .exists)
+        accept.click()
+        try require(accept.awaitNonExistence())
+        self.assertValue("Most accurate", of: app.popUpButtons["miniwhisper.profiles.picker"])
+        let advanced = app.buttons["miniwhisper.profiles.advanced"]
+        try require(advanced.awaitHittable())
+        advanced.click()
+        self.assertValue("gemini-helium", of: app.staticTexts["miniwhisper.profiles.model.value"])
+        self.assertValue("Off", of: app.popUpButtons["miniwhisper.profiles.reasoning"])
+        self.recordScreenshot("gemini-switched", screenshot: app.screenshot())
+      },
+    ])
+  }
+
   @MainActor func testProfilesPaneLaws() {
     assertLaws(on: "settings-profiles", [
       Law("A saved profile shows its values read-only, and the key only as evidence") { app in
@@ -178,7 +236,7 @@ final class ProfilesUITests: MiniWhisperUITestCase, SurfaceTagged {
           of: app.staticTexts["miniwhisper.profiles.endpoint.value"],
         )
         self.assertValue(
-          "gemini-4-hydrogen", of: app.staticTexts["miniwhisper.profiles.model.value"],
+          "gemini-helium", of: app.staticTexts["miniwhisper.profiles.model.value"],
         )
         app.staticTexts["miniwhisper.settings.sidebar.history"].click()
         app.staticTexts["miniwhisper.settings.sidebar.profiles"].click()

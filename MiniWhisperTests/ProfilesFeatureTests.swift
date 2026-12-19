@@ -61,8 +61,8 @@ struct EndpointAddressTests {
   }
 
   /// Upgraded from Everyday on Haiku: keeping Haiku moves it to Custom and activates Custom;
-  /// choosing Hydrogen accepts Gemini and opens Models if no Google key is stored yet.
-  @Test func `the haiku question keeps haiku in custom or switches to hydrogen`(
+  /// choosing Gemini opens Models if no Google key is stored yet.
+  @Test func `the haiku question keeps haiku in custom or switches to Gemini`(
   ) async throws {
     let legacy = try SettingsCoding.decode(
       Data(#"{"profiles": {"active": "haiku", "reasoning": {"haiku": "none"}}}"#.utf8),
@@ -78,7 +78,7 @@ struct EndpointAddressTests {
 
     let keeping = store()
     await openPane(keeping)
-    await keeping.send(.retirementAnswered(.keepHaiku))
+    await keeping.send(.retirementAnswered(.keepInCustom))
     await keeping.receive(.profileSelected(.custom))
 
     let target = try #require(keeping.state.settings.cleanupTarget)
@@ -92,7 +92,7 @@ struct EndpointAddressTests {
 
     let switching = store()
     await openPane(switching)
-    await switching.send(.retirementAnswered(.acceptHydrogen))
+    await switching.send(.retirementAnswered(.useDefault))
     await switching.receive(.keyTapped(Credential(.google)))
 
     #expect(switching.state.settings.profiles.active == .everyday)
@@ -102,10 +102,38 @@ struct EndpointAddressTests {
     // With an app-wide Google key already present, switching needs nothing else.
     let reusing = store(keys: [googleCredential: "AIzaMostAccurate"])
     await openPane(reusing, keys: [googleCredential: "AIzaMostAccurate"])
-    await reusing.send(.retirementAnswered(.acceptHydrogen))
+    await reusing.send(.retirementAnswered(.useDefault))
     await reusing.finish()
     #expect(reusing.state.settings.profiles.haikuRetirement == nil)
     #expect(reusing.state.settings.profiles.active == .everyday)
+  }
+
+  @Test(arguments: [ProfileID.everyday, .accurate])
+  func `keeping Hydrogen activates a matching Custom without changing either factory model`(
+    id: ProfileID,
+  ) async throws {
+    var legacy = try SettingsCoding.decode(Data(#"{"profiles":{"active":"\#(id.rawValue)"}}"#.utf8))
+    legacy.profiles.setScreenContextMode(.screenshot, for: id)
+    legacy.profiles.custom.engine = .scribe
+    let store = profilesStore(settings: legacy)
+    store.exhaustivity = .off(showSkippedAssertions: false)
+    await openPane(store)
+    await store.send(.retirementAnswered(.keepInCustom))
+    await store.receive(.profileSelected(.custom))
+    await store.finish()
+
+    let saved = try SettingsCoding.decode(SettingsCoding.encode(store.state.settings))
+    #expect(saved.profiles.active == .custom)
+    #expect(saved.profiles.retirement == nil)
+    #expect(saved.activeProfile.engine == (id == .everyday ? .parakeet : .cohere))
+    #expect(!saved.activeProfile.boostsVocabulary)
+    #expect(saved.screenContextMode == .screenshot)
+    #expect(saved.cleanupTarget?.configuration.model == "gemini-4-hydrogen")
+    #expect(saved.cleanupTarget?.configuration.reasoningEffort == .low)
+    #expect(saved.cleanupTarget?.credential == Credential(.google))
+    for factory in [ProfileID.everyday, .accurate] {
+      #expect(saved.profiles.profile(factory).endpointLeg?.model == "gemini-helium")
+    }
   }
 
   @Test func `the scribe retirement alert either moves scribe to custom or accepts cohere`(
@@ -118,7 +146,7 @@ struct EndpointAddressTests {
     let keeping = profilesStore(settings: retired)
     keeping.exhaustivity = .off(showSkippedAssertions: false)
     await openPane(keeping)
-    await keeping.send(.retirementAnswered(.keepScribe))
+    await keeping.send(.retirementAnswered(.keepInCustom))
     await keeping.receive(.profileSelected(.custom))
 
     #expect(keeping.state.settings.profiles.active == .custom)
@@ -131,7 +159,8 @@ struct EndpointAddressTests {
     let accepting = profilesStore(settings: retired)
     accepting.exhaustivity = .off(showSkippedAssertions: false)
     await openPane(accepting)
-    await accepting.send(.retirementAnswered(.acceptCohere))
+    await accepting.send(.retirementAnswered(.useDefault))
+    await accepting.receive(.downloadTapped(.cohere))
     #expect(accepting.state.settings.profiles.active == .accurate)
     #expect(accepting.state.settings.profiles.retirement == nil)
     #expect(accepting.state.settings.profiles.custom == .defaults)
@@ -436,7 +465,7 @@ struct EndpointAddressTests {
     await store.send(.saveTapped)
     try await store.receive(.saveSucceeded(.init(
       endpoint: #require(URL(string: "https://generativelanguage.googleapis.com/v1beta/openai")),
-      model: "gemini-4-hydrogen",
+      model: "gemini-helium",
     )))
 
     #expect(store.state.health.rejectedKeys.isEmpty)
@@ -525,10 +554,10 @@ struct EndpointAddressTests {
     await store.send(.resetTapped(.model))
     try await store.receive(.saveSucceeded(.init(
       endpoint: #require(URL(string: "https://aig.thurstons.house/v1")),
-      model: "gemini-4-hydrogen",
+      model: "gemini-helium",
     )))
 
-    #expect(verified.value?.model == "gemini-4-hydrogen")
+    #expect(verified.value?.model == "gemini-helium")
     #expect(verified.value?.endpoint == URL(string: "https://aig.thurstons.house/v1"))
     #expect(!store.state.profile.isModelOverridden)
     #expect(store.state.profile.isEndpointOverridden)

@@ -456,13 +456,11 @@ import Testing
     await store.send(.hotkeyListenerFailed("cancelled"))
   }
 
-  /// An upgrade from Everyday on Haiku is asked about only past onboarding. A user still in it
-  /// answers by the profile they finish with, so the question never follows a fresh choice.
-  @Test(arguments: [true, false])
-  func `the haiku question is asked past onboarding and answered by finishing it`(
-    onboardingCompleted: Bool,
+  @Test(arguments: [true, false], ["haiku", "everyday", "accurate"])
+  func `a cleanup upgrade is asked past onboarding and answered by finishing it`(
+    onboardingCompleted: Bool, active: String,
   ) async throws {
-    let legacy = try SettingsCoding.decode(Data(#"{"profiles": {"active": "haiku"}}"#.utf8))
+    let legacy = try SettingsCoding.decode(Data(#"{"profiles": {"active": "\#(active)"}}"#.utf8))
     let store = TestStore(initialState: AppFeature.State()) {
       AppFeature()
     } withDependencies: {
@@ -487,7 +485,7 @@ import Testing
     }
     await store.send(.onboarding(.delegate(.completed)))
     await store.finish()
-    #expect(store.state.settings.profiles.haikuRetirement == nil)
+    #expect(store.state.settings.profiles.retirement == nil)
     #expect(!store.state.asksAboutRetirement)
   }
 

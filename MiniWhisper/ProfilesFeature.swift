@@ -57,10 +57,22 @@ private let profilesPaneLogger = Logger(
   }
 
   enum RetirementAnswer: Equatable {
-    case acceptHydrogen
-    case keepHaiku
-    case acceptCohere
-    case keepScribe
+    case useDefault
+    case keepInCustom
+  }
+
+  struct Upgrade {
+    enum Acceptance {
+      case switchTo(String)
+      case addKey(CredentialProvider)
+      case download(ModelAsset)
+    }
+
+    let title: String
+    let message: String
+    let previous: String
+    let acceptance: Acceptance
+    let requestScreenRecordingOnKeep: Bool
   }
 
   enum Target: Equatable {
@@ -223,6 +235,39 @@ private let profilesPaneLogger = Logger(
 
     var profile: Profile {
       settings.activeProfile
+    }
+
+    var upgrade: Upgrade? {
+      let needsGoogleKey = storedKeys?[Credential(.google)] == nil
+      return switch settings.profiles.retirement {
+      case .hydrogen:
+        Upgrade(
+          title: "Gemini Helium is available",
+          message: "Helium was faster than Hydrogen in our cleanup tests. "
+            + "Do you want to update \(profile.name) to use it?",
+          previous: "Hydrogen", acceptance: .switchTo("Helium"),
+          requestScreenRecordingOnKeep: false,
+        )
+      case .haiku:
+        Upgrade(
+          title: "Everyday now cleans up with Gemini",
+          message: "Everyday now uses Gemini Helium for cleanup."
+            + (needsGoogleKey ? " It needs a Google key." : ""),
+          previous: "Claude Haiku",
+          acceptance: needsGoogleKey ? .addKey(.google) : .switchTo("Gemini"),
+          requestScreenRecordingOnKeep: true,
+        )
+      case .scribe:
+        Upgrade(
+          title: "Most accurate now runs on this Mac",
+          message: "Cohere Transcribe 2 makes about as few mistakes as Scribe, is faster, and keeps "
+            + "your audio on this Mac. It’s a 1.4 GB download.",
+          previous: "ElevenLabs Scribe", acceptance: .download(.cohere),
+          requestScreenRecordingOnKeep: false,
+        )
+      case nil:
+        nil
+      }
     }
 
     var credential: Credential? {
@@ -659,25 +704,27 @@ private let profilesPaneLogger = Logger(
         return .run { _ in await screenContext.requestScreenRecording() }
       // Keys are app-wide, so none of these moves a Keychain item.
       case let .retirementAnswered(answer):
+        guard let upgrade = state.upgrade else {
+          preconditionFailure("No profile upgrade pending")
+        }
         switch answer {
-        case .acceptHydrogen:
-          state.$settings.withLock { $0.profiles.acceptHydrogen() }
-          if state.storedKeys?[Credential(.google)] == nil {
-            return .send(.keyTapped(Credential(.google)))
+        case .useDefault:
+          state.$settings.withLock { $0.profiles.finishRetirement() }
+          switch upgrade.acceptance {
+          case .switchTo:
+            return .none
+          case let .addKey(provider):
+            return .send(.keyTapped(Credential(provider)))
+          case let .download(asset):
+            return .send(.downloadTapped(asset))
           }
-          return .none
-        case .keepHaiku:
-          state.$settings.withLock { $0.profiles.keepHaikuInCustom() }
+        case .keepInCustom:
+          state.$settings.withLock { $0.profiles.keepRetiredInCustom() }
           return .merge(
             .send(.profileSelected(.custom)),
-            .run { _ in await screenContext.requestScreenRecording() },
+            upgrade.requestScreenRecordingOnKeep
+              ? .run { _ in await screenContext.requestScreenRecording() } : .none,
           )
-        case .acceptCohere:
-          state.$settings.withLock { $0.profiles.acceptCohere() }
-          return .none
-        case .keepScribe:
-          state.$settings.withLock { $0.profiles.keepScribeInCustom() }
-          return .send(.profileSelected(.custom))
         }
       case let .editTapped(field):
         if state.editor == nil {

@@ -202,7 +202,9 @@ import TranscriptCleanup
     settings.profiles.active = .accurate
     settings.profiles.noteLegacyAccurateScribe()
     let installs = SynchronousCounter()
-    let store = TestStore(initialState: AppFeature.State(settings: Shared(value: settings))) {
+    let state = AppFeature.State(settings: Shared(value: settings))
+    state.$health.withLock { $0.engine = settings.activeProfile.engine }
+    let store = TestStore(initialState: state) {
       AppFeature()
     } withDependencies: {
       $0.accessibilityPermission.hasPermission = { true }
@@ -229,10 +231,10 @@ import TranscriptCleanup
     #expect(installs.value == 0)
     #expect(store.state.asksAboutRetirement)
 
-    await store.send(.settingsWindow(.profiles(.retirementAnswered(.acceptCohere))))
+    await store.send(.settingsWindow(.profiles(.retirementAnswered(.useDefault))))
+    await store.finish()
     #expect(installs.value == 1)
     #expect(!store.state.asksAboutRetirement)
-    await store.finish()
   }
 
   /// Downloads are independent of the profile choice: choosing another card starts and stops

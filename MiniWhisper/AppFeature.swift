@@ -313,13 +313,10 @@ private let performanceLogger = Logger(
            .settingsWindow(.profiles(.customEngineSelected)):
         checkCleanupKey(&state)
         return .merge(activateEngine(&state), prepareLocalCleanup(state))
-      case let .settingsWindow(.profiles(.retirementAnswered(answer))):
+      case .settingsWindow(.profiles(.retirementAnswered)):
         state.asksAboutRetirement = false
         checkCleanupKey(&state)
-        if answer == .acceptCohere {
-          return setUpModel(&state)
-        }
-        return .merge(activateEngine(&state), prepareLocalCleanup(state))
+        return .none
       case let .settingsWindow(.models(.delegate(.downloadAsset(asset)))):
         return downloadAsset(asset, &state)
       // A cleanup model downloading during onboarding is part of the Speech Model step, so its
@@ -996,10 +993,8 @@ private let performanceLogger = Logger(
       // The profile chosen in onboarding answers any pending profile retirement.
       case .onboarding(.delegate(.completed)):
         state.onboardingCompleted = true
-        if state.settings.profiles.haikuRetirement != nil {
-          state.$settings.withLock { $0.profiles.acceptHydrogen() }
-        } else if state.settings.profiles.scribeRetirement != nil {
-          state.$settings.withLock { $0.profiles.acceptCohere() }
+        if state.settings.profiles.retirement != nil {
+          state.$settings.withLock { $0.profiles.finishRetirement() }
         }
         return .none
       case .onboarding,

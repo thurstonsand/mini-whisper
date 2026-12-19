@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.7.0
+
+Faster cleanup with Gemini Helium.
+
+### Changed
+
+- Everyday and Most accurate now use Gemini Helium for cleanup. If you’re using either profile, you can choose to keep Hydrogen in Custom instead.
+
+### Fixed
+
+- Gemini Hydrogen cleanup works again after Google stopped accepting Off as a reasoning level.
+
 ## 0.6.0
 
 Most accurate now keeps your dictation audio on your Mac.

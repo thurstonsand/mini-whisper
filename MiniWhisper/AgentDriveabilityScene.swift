@@ -68,6 +68,8 @@ enum PresentedWindow: Equatable {
     case settingsProfilesOffline = "settings-profiles-offline"
     case settingsProfilesRejected = "settings-profiles-rejected"
     case settingsProfilesHaikuRetired = "settings-profiles-haiku-retired"
+    case settingsProfilesHydrogenRetired = "settings-profiles-hydrogen-retired"
+    case settingsProfilesAccurateHydrogenRetired = "settings-profiles-accurate-hydrogen-retired"
     case settingsProfilesScribeRetired = "settings-profiles-scribe-retired"
     case settingsModels = "settings-models"
     case settingsModelsAccurate = "settings-models-accurate"
@@ -143,6 +145,8 @@ enum PresentedWindow: Equatable {
            .settingsProfilesOffline,
            .settingsProfilesRejected,
            .settingsProfilesHaikuRetired,
+           .settingsProfilesHydrogenRetired,
+           .settingsProfilesAccurateHydrogenRetired,
            .settingsProfilesScribeRetired:
         .settings(.profiles, initialFocus: nil)
       case .settingsModels,
@@ -184,6 +188,8 @@ enum PresentedWindow: Equatable {
            .settingsModels,
            .settingsModelsAccurate,
            .settingsModelsStates,
+           .settingsProfilesHydrogenRetired,
+           .settingsProfilesAccurateHydrogenRetired,
            .settingsProfilesHaikuRetired:
         return [google: "AIzaSyAgentScene"]
       case .settingsProfilesCustomScribe,
@@ -426,6 +432,7 @@ enum PresentedWindow: Equatable {
         break
       case .settingsProfilesAccurate,
            .settingsProfilesAccurateNoKey,
+           .settingsProfilesAccurateHydrogenRetired,
            .settingsProfilesCustomCohere,
            .settingsProfilesScribeRetired,
            .settingsModelsAccurate:
@@ -443,6 +450,7 @@ enum PresentedWindow: Equatable {
       case .settingsProfilesCustomScribe:
         state.$health.withLock { $0.engine = .scribe }
       case .settingsModels,
+           .settingsProfilesHydrogenRetired,
            .settingsProfilesHaikuRetired:
         break
       case .settingsProfilesDownloading,
@@ -615,15 +623,28 @@ enum PresentedWindow: Equatable {
           model: "gemini-4-hydrogen", boostsVocabulary: true,
         )
         return settings
-      // Upgraded from Everyday on Haiku, with a Google key already held.
-      case .settingsProfilesHaikuRetired:
+      case .settingsProfilesHaikuRetired,
+           .settingsProfilesHydrogenRetired,
+           .settingsProfilesAccurateHydrogenRetired:
+        let active =
+          switch self {
+          case .settingsProfilesHaikuRetired:
+            "haiku"
+          case .settingsProfilesAccurateHydrogenRetired:
+            "accurate"
+          default:
+            "everyday"
+          }
         do {
           settings.profiles = try SettingsCoding.decode(
-            Data(#"{"profiles": {"active": "haiku"}}"#.utf8),
+            Data(#"{"profiles": {"active": "\#(active)"}}"#.utf8),
           )
           .profiles
         } catch {
-          preconditionFailure("The seeded Haiku settings are invalid: \(error)")
+          preconditionFailure("The seeded profile settings are invalid: \(error)")
+        }
+        if self == .settingsProfilesHydrogenRetired {
+          settings.profiles.custom.engine = .scribe
         }
         return settings
       // Upgraded from Most accurate on Scribe with Custom already configured.
