@@ -29,7 +29,7 @@ enter = "mise bootstrap --yes --quiet && ([ -f buildServer.json ] || mise run bs
 hk = "2.16.0"
 # hk's check and fix hooks run jactionlint, which runs shellcheck over every `run:` script. Renovate
 # does not know mise's `jactionlint` shorthand, so the backend is spelled out.
-"aqua:jdx/jactionlint" = "2.7.1"
+"aqua:jdx/jactionlint" = "3.0.0"
 shellcheck = "0.12.0"
 swiftformat = "0.64.8"
 biome = "2.6.10"
