@@ -1,25 +1,8 @@
-amends "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl"
 
 local linters = new Mapping<String, Step> {
-  ["arbitre"] {
-    glob = List(".github/workflows/*.y*ml", ".github/actions/**/action.y*ml", ".github/dependabot.y*ml")
-    batch = true
-    diagnostic_format = "sarif"
-    check = new CommandSpec {
-      command = new Command { argv = List("arbitre", "--format", "sarif", "{{files}}") }
-      effect = "read"
-    }
-    check_diff = new CommandSpec {
-      command = new Command {
-        argv = List("hk", "util", "sarif-diff", "--", "arbitre", "--format", "sarif", "{{files}}")
-      }
-      effect = "read"
-    }
-    fix = new CommandSpec {
-      command = new Command { argv = List("arbitre", "--fix", "{{files}}") }
-      effect = "write"
-    }
-  }
+  ["arbitre"] = Builtins.arbitre
 }
 
 hooks {
