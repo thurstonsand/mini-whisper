@@ -10,8 +10,9 @@ struct HostedRequestTests {
 
   @Test func `the request carries the corpus fields and sends keyterms only when boosting is on`(
   ) throws {
+    let longestTerm = String(repeating: "x", count: 50)
     let boosted = TranscriptionDictionary(
-      vocabulary: ["MiniWhisper", "  TCA ", "", String(repeating: "x", count: 51)],
+      vocabulary: ["MiniWhisper", "  TCA ", "", longestTerm, longestTerm + "x"],
       corrections: [], boostsVocabulary: true,
     )
     let request = HostedASREngine.request(
@@ -22,9 +23,14 @@ struct HostedRequestTests {
 
     #expect(request.httpMethod == "POST")
     #expect(request.value(forHTTPHeaderField: "xi-api-key") == "xi-key")
+    let boundary = try #require(body.split(separator: "\r\n").first?.dropFirst(2))
+    #expect(
+      request.value(forHTTPHeaderField: "Content-Type")
+        == "multipart/form-data; boundary=\(boundary)",
+    )
     #expect(parts(named: "model_id", in: body) == ["scribe_v2"])
     #expect(parts(named: "language_code", in: body) == ["eng"])
-    #expect(parts(named: "keyterms", in: body) == ["MiniWhisper", "TCA"])
+    #expect(parts(named: "keyterms", in: body) == ["MiniWhisper", "TCA", longestTerm])
     #expect(body.contains("filename=\"dictation.wav\"\r\nContent-Type: audio/wav\r\n\r\nRIFF\r\n"))
 
     let unboosted = TranscriptionDictionary(

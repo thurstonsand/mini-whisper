@@ -22,10 +22,10 @@ import TranscriptCleanup
   @Test func `a live endpoint's cleaned text is what delivers`() async throws {
     let endpoint = MockEndpoint.start()
     defer { endpoint.stop() }
-    let delivered = StringRecorder()
+    let delivered = Locked<[String]>([])
     let store = smokeStore(endpoint: endpoint.baseURL, timeout: 5) {
       $0.delivery.deliver = { text, _, _ in
-        await delivered.record(text)
+        delivered.withValue { list in list.append(text) }
         return .pasted(.restored)
       }
     }
@@ -52,7 +52,7 @@ import TranscriptCleanup
     await store.skipReceivedActions()
     await store.finish()
 
-    let text = try #require(await delivered.values.first)
+    let text = try #require(delivered.value.first)
     let entry = try #require(store.state.history.entries.first)
     // The join rules run on the cleaned text: the caret sits after a shell prompt, so the
     // sentence case the model returned is lowered back down.
@@ -70,10 +70,10 @@ import TranscriptCleanup
     let endpoint = MockEndpoint.start()
     let deadURL = endpoint.baseURL
     endpoint.stop()
-    let delivered = StringRecorder()
+    let delivered = Locked<[String]>([])
     let store = smokeStore(endpoint: deadURL, timeout: 5) {
       $0.delivery.deliver = { text, _, _ in
-        await delivered.record(text)
+        delivered.withValue { list in list.append(text) }
         return .pasted(.restored)
       }
     }
@@ -92,7 +92,7 @@ import TranscriptCleanup
     await store.skipReceivedActions()
     await store.finish()
 
-    let text = try #require(await delivered.values.first)
+    let text = try #require(delivered.value.first)
     let entry = try #require(store.state.history.entries.first)
     #expect(text == "deliver me as heard")
     #expect(entry.original?.cleanup?.disposition == .failed("unreachable"))
@@ -102,12 +102,12 @@ import TranscriptCleanup
   @Test func `a tap against an endpoint that never answers delivers as heard`() async throws {
     let endpoint = MockEndpoint.start()
     defer { endpoint.stop() }
-    let delivered = StringRecorder()
+    let delivered = Locked<[String]>([])
     // A timeout far past the test: what ends this wait is the user, not the backstop.
     let (captureEvents, _) = AsyncStream.makeStream(of: AudioCaptureEvent.self)
     let store = smokeStore(endpoint: endpoint.slowBaseURL, timeout: 60) {
       $0.delivery.deliver = { text, _, _ in
-        await delivered.record(text)
+        delivered.withValue { list in list.append(text) }
         return .pasted(.restored)
       }
       // The press that skips opens a recording as every press does, and the tap discards it.
@@ -132,7 +132,7 @@ import TranscriptCleanup
     // behind: the paste, then the entry.
     await store.settleSkippedTail()
 
-    #expect(await delivered.values == ["deliver me as heard"])
+    #expect(delivered.value == ["deliver me as heard"])
     let entry = try #require(store.state.history.entries.first)
     #expect(entry.original?.cleanup?.disposition == .skipped)
   }
@@ -288,8 +288,7 @@ private let smokeContext = FocusedTextContext(
     $0.date.now = Date(timeIntervalSince1970: 200)
     $0.keychain.read = { _ in "sk-smoke" }
     $0.uuid = .incrementing
-    $0.deliveryTarget
-      .capture = { .inApp(TargetApp(bundleID: "com.apple.Terminal", name: "Terminal")) }
+    $0.deliveryTarget.capture = { .editor }
     $0.deliveryTarget.isCurrent = { _ in true }
     dependencies(&$0)
   }

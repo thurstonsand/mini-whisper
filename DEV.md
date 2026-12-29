@@ -11,8 +11,8 @@ mise trust && mise bootstrap
 ```sh
 mise run build          # Build the app
 mise run test           # Run app unit tests (headless)
-mise run test:ui        # Full XCUITest suite — takes over the screen; prefer a surface slice
-mise run test:ui:<surface>  # One surface's UI tests (onboarding, menu, dictionary, history, settings, pill)
+mise run test:windows   # Drive every window offscreen; name a suite to run one (test:windows Onboarding)
+mise run test:ui        # The few tests only a real desktop can hold — takes over the screen
 mise run test:packages  # Fast package-only tests (prefer this for quick feedback)
 mise run lint           # Run the pre-commit formatting, linting, build, and package-test gate
 mise run format         # Format code with SwiftFormat
@@ -61,4 +61,4 @@ Design principle: the app target is a thin shell; business logic lives in packag
 
 ## Accessibility contract
 
-`mise run test:ui` runs the curated XCUITest manifest for onboarding, the menu, the settings window (About included), and every pill presentation. It commandeers the screen and focus, so it is deliberately excluded from `mise run test` and the lint gate: run it when you are specifically testing something interactive, or as an end-to-end pass when concluding a unit of work — not habitually. Debug UI-test launches select deterministic production surfaces with `MINIWHISPER_AGENT_SCENE`; the supported scene catalogue and state mutations live in `AgentDriveabilityScene.swift` and `AgentDriveabilitySceneDriver.swift`. This is an internal test seam, not a demo mode, and Release builds fail fast if the variable is set.
+[docs/test-behaviors.md](docs/test-behaviors.md) lists what the tests hold and where. `mise run test:windows` puts the app's real views in offscreen windows inside the test host and drives them by key and accessibility action; it needs neither the screen nor focus, so run the suite for whichever surface you changed while you work, and all of them before you push: CI does not run them, and shared code breaks windows you were not looking at. `mise run test:ui` holds only what macOS itself supplies (the menu bar, the pointer, the clipboard, painted focus) and commandeers the screen, so run it as an end-to-end pass when concluding a unit of work. Neither is part of `mise run test` or the lint gate. Both select deterministic production surfaces with `MINIWHISPER_AGENT_SCENE`; the supported scene catalogue and state mutations live in `AgentDriveabilityScene.swift` and `AgentDriveabilitySceneDriver.swift`. This is an internal test seam, not a demo mode, and Release builds fail fast if the variable is set.

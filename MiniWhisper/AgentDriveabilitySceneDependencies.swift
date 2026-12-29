@@ -8,6 +8,22 @@ import ModelLibrary
 import TranscriptCleanup
 
 #if DEBUG
+  /// The window stores a scene's app store holds, so the app-hosted tests can put a real window on
+  /// a scene without launching the app.
+  extension StoreOf<AppFeature> {
+    var settingsWindowStore: StoreOf<SettingsWindowFeature> {
+      scope(state: \.settingsWindow, action: \.settingsWindow)
+    }
+
+    var onboardingStore: StoreOf<OnboardingFeature> {
+      scope(state: \.onboarding, action: \.onboarding)
+    }
+
+    var pillStore: StoreOf<PillFeature> {
+      scope(state: \.pill, action: \.pill)
+    }
+  }
+
   extension AgentDriveabilityScene {
     /// The system boundaries a scene cannot cross for real: TCC prompts, model installs, System
     /// Settings. The grants start wherever the scene's seeded state says they are, so driving a

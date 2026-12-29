@@ -29,9 +29,9 @@ Done when you hold the full list of open Renovate PRs.
 
 ### 2. Land the batch
 
-Start from a current `main` and for each open Renovate PR, read its diff and make the same edit yourself directly on `main`. Apply every update's manifest and regenerate lockfiles as needed. When a formatter or linter bump in the batch turns the local gate red, run the formatter and fold its mechanical output into the same commit, so the bump and its fallout land together. Commit all changes across all PRs at once.
+Start from a current `main` and for each open Renovate PR, read its diff and make the same edit yourself directly on `main`. Apply every update's manifest and regenerate lockfiles as needed. When a formatter or linter bump in the batch turns the local gate red, run the formatter and fold its mechanical output into the same commit, so the bump and its fallout land together. Before committing, run `mise run test:windows`: CI does not, and a dependency bump can break a window without failing anything else. Commit all changes across all PRs at once.
 
-Done when every open update is authored into one commit on `main` and pushed.
+Done when the window tests pass and every open update is authored into one commit on `main` and pushed.
 
 ### 3. Verify
 

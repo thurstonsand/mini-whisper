@@ -171,6 +171,32 @@ struct LibraryDeletionTests {
       .utf8.count)
   }
 
+  @Test(arguments: [
+    (roots: ["Encoder.mlmodelc/", "Decoder.mlmodelc/"], files: [String]()),
+    (roots: ["Encoder.mlmodelc/"], files: ["vocabulary.json"]),
+  ])
+  func `a repository served without a file the pin expects is not installed`(
+    roots: [String], files: [String],
+  ) async {
+    let root = LibraryFixture.temporaryRoot()
+    defer { try? FileManager.default.removeItem(at: root) }
+    func candidate(roots: [String], files: [String]) -> PinnedRepository {
+      PinnedRepository(
+        repository: "Example/candidate-coreml", revision: String(repeating: "c", count: 40),
+        folder: "candidate", expectedDirectoryRoots: roots, expectedFiles: files,
+      )
+    }
+    let hub = StubHub(extraRepositories: [candidate(roots: ["Encoder.mlmodelc/"], files: [])])
+    let library = ModelLibrary(root: root, session: hub.session)
+    let pinned = candidate(roots: roots, files: files)
+
+    await #expect(throws: ModelLibraryError.self) {
+      try await library.install([pinned], name: "candidate") { _ in }
+    }
+
+    #expect(!FileManager.default.fileExists(atPath: root.appending(path: "provenance.json").path))
+  }
+
   /// Switching profiles mid-download asks for the same asset again; that must be the same
   /// download, not a second one racing it into the same staging directory.
   @Test func `a second request for a running download joins it`() async throws {

@@ -173,6 +173,8 @@ struct AudioBufferPoolTests {
 // MARK: - CaptureProcessorTests
 
 struct CaptureProcessorTests {
+  // MARK: Internal
+
   @Test func `interruption always prevents partial recording completion`() throws {
     let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1))
     let (_, continuation) = AsyncStream.makeStream(of: AudioCaptureEvent.self)
@@ -181,6 +183,81 @@ struct CaptureProcessorTests {
     processor.fail(.engineConfigurationChanged)
 
     #expect(throws: AudioCaptureError.engineConfigurationChanged) { try processor.complete() }
+  }
+
+  @Test func `a recording longer than the buffer pool keeps every sample and meters each buffer`()
+    async throws
+  {
+    let (events, processor) = try makeProcessor()
+    var iterator = events.makeAsyncIterator()
+
+    for chunk in 1 ... 12 {
+      try processor.process(input(level: Float(chunk) / 100))
+      guard case .level = await iterator.next() else {
+        Issue.record("buffer \(chunk) was not metered")
+        return
+      }
+    }
+    let samples = try processor.complete().samples
+
+    #expect(samples.count == 12 * 1600)
+    #expect(samples.first == 0.01)
+    #expect(samples.last == 0.12)
+    #expect(await iterator.next() == nil)
+  }
+
+  @Test func `a failure is reported once and ends the events`() async throws {
+    let (events, processor) = try makeProcessor()
+
+    processor.fail(.engineConfigurationChanged)
+    processor.fail(.captureOverrun)
+    try processor.process(input(level: 0.5))
+
+    var reported: [AudioCaptureEvent] = []
+    for await event in events {
+      reported.append(event)
+    }
+    #expect(reported == [.failed(.engineConfigurationChanged)])
+    #expect(throws: AudioCaptureError.engineConfigurationChanged) { try processor.complete() }
+  }
+
+  @Test func `a buffer larger than the input format promises fails the recording`() throws {
+    let (_, processor) = try makeProcessor()
+
+    try processor.process(input(level: 0.5, frameCount: 1601))
+
+    #expect(throws: AudioCaptureError.captureOverrun) { try processor.complete() }
+  }
+
+  @Test func `a completed recording cannot be completed again`() throws {
+    let (_, processor) = try makeProcessor()
+    _ = try processor.complete()
+
+    #expect(throws: AudioCaptureError.notRecording) { try processor.complete() }
+  }
+
+  @Test func `cancelling ends the events and leaves nothing to complete`() async throws {
+    let (events, processor) = try makeProcessor()
+
+    processor.cancel()
+    try processor.process(input(level: 0.5))
+
+    #expect(await !events.contains(where: { _ in true }))
+    #expect(throws: AudioCaptureError.notRecording) { try processor.complete() }
+  }
+
+  // MARK: Private
+
+  private func makeProcessor() throws -> (AsyncStream<AudioCaptureEvent>, CaptureProcessor) {
+    let (events, continuation) = AsyncStream.makeStream(of: AudioCaptureEvent.self)
+    let format = try #require(CanonicalAudioFormat.make())
+    return try (events, CaptureProcessor(inputFormat: format, continuation: continuation))
+  }
+
+  private func input(
+    level: Float, frameCount: AVAudioFrameCount = 1600,
+  ) throws -> AVAudioPCMBuffer {
+    try makeBuffer(sampleRate: 16000, channels: 1, frameCount: frameCount) { _, _ in level }
   }
 }
 

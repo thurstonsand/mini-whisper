@@ -90,7 +90,7 @@ depends = ["reset dev", "mw"]
 
 
 [tasks.test]
-description = "Run app unit tests (UI tests live in test:ui)"
+description = "Run app unit tests (windows live in test:windows, the real desktop in test:ui)"
 run = """
 set -o pipefail
 xcodebuild -scheme $SCHEME \
@@ -99,38 +99,31 @@ xcodebuild -scheme $SCHEME \
     -skipMacroValidation \
     -skipPackagePluginValidation \
     -skip-testing:MiniWhisperUITests \
+    -skip-testing:MiniWhisperTests/WindowTests \
     ${CODE_SIGNING_ALLOWED:+CODE_SIGNING_ALLOWED=$CODE_SIGNING_ALLOWED} \
     ${COMPILATION_CACHE_ENABLE_CACHING:+COMPILATION_CACHE_ENABLE_CACHING=$COMPILATION_CACHE_ENABLE_CACHING} \
     test | xcbeautify -q --disable-colored-output --disable-logging
 """
 
+[tasks."test:windows"]
+description = "Drive the app's real windows offscreen, without taking the screen; name a suite to run only that one"
+usage = '''
+arg "[suite]" help="Settings, Dictionary, HistoryPane, Models, Profiles, Onboarding, Pill, or Menu"
+'''
+run = """
+set -o pipefail
+xcodebuild -scheme $SCHEME \
+    -destination "$DEST" \
+    -derivedDataPath $DERIVED_DATA \
+    -skipMacroValidation \
+    -skipPackagePluginValidation \
+    -only-testing:MiniWhisperTests/WindowTests${usage_suite:+/$usage_suite} \
+    test | xcbeautify -q --disable-colored-output --disable-logging
+"""
+
 [tasks."test:ui"]
-description = "Run the full XCUITest suite (takes over the screen; prefer a test:ui:* slice)"
+description = "Run the real-window tests (takes over the screen for about a minute)"
 run = "scripts/run_ui_tests"
-
-[tasks."test:ui:onboarding"]
-description = "UI tests for the onboarding flow"
-run = "scripts/run_ui_tests --surfaces onboarding"
-
-[tasks."test:ui:menu"]
-description = "UI tests for the status menu, quick add, and About"
-run = "scripts/run_ui_tests --surfaces menu"
-
-[tasks."test:ui:dictionary"]
-description = "UI tests for the dictionary pane and quick add"
-run = "scripts/run_ui_tests --surfaces dictionary"
-
-[tasks."test:ui:history"]
-description = "UI tests for the history pane"
-run = "scripts/run_ui_tests --surfaces history"
-
-[tasks."test:ui:settings"]
-description = "UI tests for the settings window and panes"
-run = "scripts/run_ui_tests --surfaces settings"
-
-[tasks."test:ui:pill"]
-description = "UI tests for the pill"
-run = "scripts/run_ui_tests --surfaces pill"
 
 # === Package Targets (fast, no Xcode overhead) ===
 
