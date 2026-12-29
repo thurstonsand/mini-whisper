@@ -106,7 +106,6 @@ private let performanceLogger = Logger(
     var dictationWasCancelled = false
     var gestureMachine = HotkeyGestureMachine()
     var gestureDeadlineGeneration = 0
-    var isPracticingWithMouse = false
     var inputDeviceName: String?
     var lastTranscript: String?
     var pendingDictation: PendingDictation?
@@ -514,9 +513,6 @@ private let performanceLogger = Logger(
         // tap.
         return reason == .invalidated ? diagnoseTapLoss(&state) : .none
       case let .hotkeyListenerEvent(.gestureInput(input)):
-        if case .mouseDown = input, state.isPracticingWithMouse {
-          return .none
-        }
         return receiveGestureInput(input, state: &state)
       case .hotkeyListenerEvent(.action(.pasteLastTranscript)):
         return .send(.pasteLastTranscript)
@@ -958,15 +954,6 @@ private let performanceLogger = Logger(
           ready,
           .send(.pill(.notice(.pasteFailed))), onboardingTryIt(.failed(failure.message), state),
           playSound(state.settings.soundTheme.resourceName(for: .error)), history,
-        )
-      case let .onboarding(.practiceKeyChanged(isDown, time)):
-        guard state.onboarding.isPresented, state.canBeginDictation else {
-          return .none
-        }
-        state.isPracticingWithMouse = true
-        return receiveGestureInput(
-          isDown ? .activation(at: time) : .release(at: time),
-          state: &state,
         )
       case .onboarding(.delegate(.setupModelRequested)):
         return setUpModel(&state)

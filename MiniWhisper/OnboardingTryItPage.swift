@@ -34,8 +34,6 @@ struct OnboardingTryItPage: View {
 
   // MARK: Private
 
-  @State private var mouseIsDown = false
-
   private var title: String {
     store.canTryDictation || !store.missingKeys.isEmpty
       ? "Give it a try" : "Set up dictation to try it"
@@ -165,31 +163,15 @@ struct OnboardingTryItPage: View {
 
   private var practiceControls: some View {
     HStack(spacing: 12) {
-      Button {} label: {
-        HotkeyKeycaps(components: store.hotkeys.first?.displayComponents ?? ["Record"], scale: 1.5)
-          .scaleEffect(keyIsDown ? 0.94 : 1)
-      }
-      .buttonStyle(.bordered)
-      .focusable(false)
-      .simultaneousGesture(DragGesture(minimumDistance: 0)
-        .onChanged { _ in
-          guard !mouseIsDown else {
-            return
-          }
-          mouseIsDown = true
-          focus.wrappedValue = .tryItEditor
-          store.send(.practiceKeyChanged(
-            true, .seconds(NSApp.currentEvent!.timestamp),
-          ))
-        }
-        .onEnded { _ in
-          mouseIsDown = false
-          store.send(.practiceKeyChanged(
-            false, .seconds(NSApp.currentEvent!.timestamp),
-          ))
-        })
+      HotkeyKeycaps(
+        components: store.hotkeys.first?.displayComponents ?? ["Record"], scale: 1.5,
+      )
+      .scaleEffect(keyIsDown ? 0.94 : 1)
+      .accessibilityElement()
+      .accessibilityAddTraits(.isStaticText)
       .accessibilityIdentifier("miniwhisper.onboarding.try-it.key")
-      .accessibilityLabel(store.hotkeys.first?.displayName ?? "Record")
+      .accessibilityLabel("Dictation shortcut")
+      .accessibilityValue(store.hotkeys.first?.displayName ?? "Not set")
       .frame(width: 110, height: 64)
       .overlay(alignment: .topTrailing) {
         if store.practicePhase == .latched {

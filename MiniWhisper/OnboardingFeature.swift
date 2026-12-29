@@ -376,7 +376,6 @@ enum OnboardingStep: Int, Equatable {
     case keysCheckFailed(Credential, String)
     case useCustomTapped
     case useOfflineTapped
-    case practiceKeyChanged(Bool, Duration)
     case downloadModel
     case modelDownloadConsented
     case modelDownloadConsentFailed(String)
@@ -762,8 +761,7 @@ enum OnboardingStep: Int, Equatable {
         }
         state.isPresented = false
         return .merge(.cancel(id: CancelID.permissionPolling), .send(.delegate(.dismissed)))
-      case .practiceKeyChanged,
-           .delegate:
+      case .delegate:
         return .none
       }
     }

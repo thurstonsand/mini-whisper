@@ -8,27 +8,6 @@ final class OnboardingKeyboardUITests: MiniWhisperUITestCase, SurfaceTagged {
 
   static let surfaces: Set<Surface> = [.onboarding]
 
-  @MainActor func testPracticeKeyDeliversAndCanBeUsedAgainWithoutLeavingThePage() {
-    let app = launch("onboarding-practice")
-    defer { terminate(app) }
-    let key = app.buttons["miniwhisper.onboarding.try-it.key"]
-    let finish = app.buttons["miniwhisper.onboarding.ready.finish"]
-    XCTAssertTrue(key.awaitHittable())
-    XCTAssertFalse(finish.isEnabled)
-    key.click(forDuration: 0.4, thenDragTo: key)
-    assertValue("A future is not given to you.", of: app.tryItEditor)
-    XCTAssertTrue(poll { finish.isEnabled })
-    XCTAssertTrue(key.isHittable)
-    app.tryItEditor.click()
-    app.typeKey("a", modifierFlags: .command)
-    app.typeKey(.delete, modifierFlags: [])
-    key.click(forDuration: 0.4, thenDragTo: key)
-    assertValue("A future is not given to you.", of: app.tryItEditor)
-    recordScreenshot("practice-completed", screenshot: app.screenshot())
-    finish.click()
-    XCTAssertTrue(key.awaitNonExistence())
-  }
-
   @MainActor func testSkippedKeyOffersRecoveryInsteadOfDictationInstructions() {
     let app = launch("onboarding-try-it-key-skipped")
     defer { terminate(app) }

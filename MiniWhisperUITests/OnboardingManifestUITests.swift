@@ -161,7 +161,9 @@ final class OnboardingManifestUITests: MiniWhisperUITestCase, SurfaceTagged {
           .staticText, "miniwhisper.onboarding.try-it.title", "Try it heading", "Give it a try",
         ),
         contract(.textField, "miniwhisper.onboarding.try-it.text", "Try dictation", ""),
-        contract(.button, "miniwhisper.onboarding.try-it.key", "Right ⌥", isEnabled: true),
+        contract(
+          .staticText, "miniwhisper.onboarding.try-it.key", "Dictation shortcut", "Right ⌥",
+        ),
         contract(.staticText, "miniwhisper.onboarding.gesture.Hold", "Hold", "Idle"),
         contract(.staticText, "miniwhisper.onboarding.gesture.Double-tap", "Double-tap", "Idle"),
         contract(
@@ -192,7 +194,9 @@ final class OnboardingManifestUITests: MiniWhisperUITestCase, SurfaceTagged {
           .textField, "miniwhisper.onboarding.try-it.text", "Try dictation",
           "MiniWhisper is ready.",
         ),
-        contract(.button, "miniwhisper.onboarding.try-it.key", "Right ⌥", isEnabled: true),
+        contract(
+          .staticText, "miniwhisper.onboarding.try-it.key", "Dictation shortcut", "Right ⌥",
+        ),
         contract(.staticText, "miniwhisper.onboarding.gesture.Hold", "Hold", "Idle"),
         contract(.staticText, "miniwhisper.onboarding.gesture.Double-tap", "Double-tap", "Idle"),
         contract(
