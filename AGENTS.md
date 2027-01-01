@@ -16,4 +16,4 @@ I'm new to Swift and macOS development, as I have historically worked on backend
 
 ## Development
 
-See @DEV.md for commands, architecture layout, and code style.
+See @DEV.md for commands and architecture.
