@@ -1,33 +1,33 @@
 # Context
 
 - MiniWhisper: this project — a macOS menu bar dictation app that transcribes speech locally and delivers the text into the frontmost app.
-- Activate: start the actual process that leads to dictation; triggered by pressing any configured binding
-- Record: the act of recording audio
-- Transcribe: STT
-- Delivery: placing the transcript where the user was typing when the dictation started. If no text field was focused, or delivery cannot be completed safely, the transcript is copied to the clipboard for manual pasting.
-- Target: where a dictation delivers, captured at the press that starts it — the frontmost app, its focused window and element, and the tmux pane when that element hosts one, or else the Ghostty terminal. Delivery writes to it even after the user has moved on, without bringing it forward — only an Electron app, which takes no input in the background, is brought forward for the paste and sent back.
-- Submit: send Return after delivery. Return pressed during a live recording ends it and submits, and is never seen by the app underneath; after the recording, until its delivery starts, a Return at the dictation's target submits it the same way, and one at a dictation already submitting skips its cleanup. Anywhere else Return is untouched.
-- Detach: a press while a dictation polishes moves it to the background, where its cleanup and delivery continue, so the next dictation can start; a lone tap skips it instead.
 - Dictation: one full pass through the vertical — activate, record, transcribe, deliver.
-- Hold: hold the keybind to record, release to transcribe. A press shorter than 200 ms is a tap, not a hold.
-- Latch: double-tap the keybind to keep recording without holding; a single tap ends it and transcribes. One capture runs continuously from the first press — the taps never stop it. A lone tap records through the 300 ms double-tap window, then discards wordlessly.
-- Cancel: Escape during a recording plays the cancel cue and skips delivery, but the transcript still lands in history.
-- The activate cue plays once per interaction, at its onset — a double-tap or tap-then-hold never replays it.
-- Sound theme: one family of the four cues — activate, complete, cancel, error — chosen whole in settings: Drop, Pluck, Hum, Bloom, or No audio. The cues are bundled WAVs synthesized by `scripts/generate_sound_themes.py` and kept quiet enough to sit under the work, around −32 dBFS.
-- Silence rejection: preprocessing that keeps silence and near-silence from reaching the engine, so empty recordings never produce hallucinated text.
-- The gate: the silence-rejection implementation — a 500 ms duration floor, then one whole-utterance Silero VAD classification at release; accepted audio passes to the engine unchanged.
-- Engine: an implementation of the transcription protocol in `ASREngine`, chosen by the active profile: Parakeet TDT v2 through pinned FluidAudio on this Mac, Cohere Transcribe 2 through pinned `transcribe.cpp` on this Mac, or ElevenLabs Scribe v2 hosted (selectable under Custom, where Advanced settings can override Scribe's full speech-to-text URL and model with an ElevenLabs-compatible API). No factory profile sends audio off the Mac. The gate runs locally before any engine. whisper.cpp Medium.en is the recorded fallback, not shipped.
-- The pill: the bottom-center HUD panel that owns all dictation-time state (recording, latch, transcribing, polishing, transient notices). Success is its disappearance.
-- Degraded: a failure state — missing Accessibility, blocked microphone, a dead event tap, an uninstalled/failed model (naming the active engine's missing asset, e.g. Parakeet v2 or Cohere Transcribe 2), a hosted engine without its key (Custom on Scribe), or a factory profile without its cleanup key. Shown in the menu bar and settings pane.
-- Onboarding: the app's only modal flow, run once — welcome with the profile choice, the profile's keys, sequential permissions with an optional Screen Recording grant for Expanded context, activation-shortcut choice, model download/compile/prewarm, and one real try-it dictation; the welcome button records bandwidth consent and starts a durable background download of every model the profile needs, resumed across relaunches.
-- Channel: one of the three apps this project builds — dev, nightly, release. Each is its own bundle identifier, its own name in System Settings, and its own application support directory, so grants and state never cross.
+- Activate: start a dictation by pressing any configured binding.
+- Transcribe: STT.
+- Delivery: placing the transcript at the target, or on the clipboard when it cannot be placed safely.
+- Target: where a dictation delivers, captured at the press that starts it — the frontmost app, its focused window and element, and the tmux pane or Ghostty terminal inside it. It stays the target after the user moves on.
+- Submit: send Return after delivery.
+- Detach: move a polishing dictation to the background, so the next one can start.
+- Hold: hold the keybind to record, release to transcribe.
+- Latch: double-tap the keybind to keep recording without holding; a single tap ends it.
+- Cancel: Escape during a recording — nothing is delivered, but the transcript still lands in history.
+- Sound theme: one family of the four cues — activate, complete, cancel, error — chosen whole.
+- The gate: silence rejection that runs on this Mac before any engine, so empty recordings never produce hallucinated text.
+- Engine: an implementation of the transcription protocol in `ASREngine`, chosen by the active profile — Parakeet TDT v2 or Cohere Transcribe 2 on this Mac, or hosted ElevenLabs Scribe v2, which only Custom can select. No factory profile sends audio off the Mac.
+- The pill: the bottom-center HUD panel that owns all dictation-time state. Success is its disappearance.
+- Degraded: a structural failure — a missing permission, a dead event tap, an engine without its model or key, a factory profile without its cleanup key, or an unreadable settings or history file. Shown in the menu bar and settings pane, never the pill.
+- Needs-setup: a profile whose optional cleanup is not ready. Dictation delivers raw until it is.
+- Onboarding: the app's only modal flow, run once.
+- Channel: one of the three apps this project builds — dev, nightly, release — each with its own bundle identifier, permissions, and application support directory.
 - Settings file: `settings.json` in the running channel's application support directory. Every setting is backed by that file.
-- The settings window: the app's only non-modal window, and its one home for everything that is not a dictation: configurable settings, history, dictionary, profiles, models, changelog, and About. While it is open the app takes a Dock icon, a menu bar, and a place in ⌘-Tab, and gives them up when it closes; otherwise MiniWhisper lives only in the menu bar.
+- The settings window: the app's only non-modal window, and its one home for everything that is not a dictation.
 - The dictionary: the user's custom vocabulary.
-- Boost: recognition-time vocabulary biasing — via Parakeet's CTC helper model, or Scribe's `keyterms`. Unavailable under Cohere Transcribe 2.
+- Boost: recognition-time vocabulary biasing. Unavailable under Cohere Transcribe 2.
 - Field context: the text around the insertion point of the focused field.
-- Expanded context: additional information from the screen that is sent to the cleanup model. Either the text from the screen, or a raw screenshot.
-- Cleanup pass: the optional post-transcription LLM pass, talking to an OpenAI-compatible endpoint or, for Offline, running S1-mini on this Mac.
-- Asset: one pinned model in the model library — the gate, Parakeet TDT v2, Cohere Transcribe 2, or S1-mini — downloaded, validated, and deleted on its own. Profiles share assets; nothing is deleted implicitly.
-- Profile: a named dictation stack — engine, vocabulary strategy, cleanup model, reasoning effort, prompt, and resolved app-wide service credentials — exactly one active. Factory profiles are compiled in and user-overridable by delta; Custom is the fully open one (choosing among Parakeet, Cohere, and Scribe, with optional cleanup). API keys belong to a service resolved from an endpoint's host and are managed in the Models pane, applied to every profile that uses that service. A profile whose cleanup leg is missing its model or download, or Custom missing its key, is needs-setup, and dictation falls back to raw until it is ready; a factory profile missing its cleanup key is Degraded, and so is a profile whose engine is missing its model or key, because there is nothing raw to deliver.
-- The allowlist: A list of permitted software/libraries.
+- Expanded context: screen text, or a raw screenshot, sent to the cleanup model.
+- Cleanup pass, or polishing: the optional post-transcription LLM pass.
+- Asset: one pinned model in the model library, downloaded, validated, and deleted on its own. Profiles share assets; nothing is deleted implicitly.
+- Profile: a named dictation stack — engine, vocabulary strategy, cleanup model, reasoning effort, and prompt — exactly one active. Factory profiles are compiled in and user-overridable by delta; Custom is the fully open one. API keys belong to a service, not a profile.
+- The allowlist: the software and libraries Thurston's workplace permits.
+
+Behavior behind these terms is in `docs/designs/`: `04-profiles.md` for profiles, engines, keys, and readiness; `05-sticky-delivery.md` for targets, submit, and detach.
