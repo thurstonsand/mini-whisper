@@ -20,11 +20,10 @@ Use this skill when preparing or publishing a MiniWhisper release.
 
 ## Writing release notes (`RELEASE.md`)
 
-`RELEASE.md` is **user-facing** — it is rendered inside MiniWhisper’s Settings → Changelog pane, not just on GitHub. Curate every entry strictly for people using the product, not people reading the code:
+`RELEASE.md` is **user-facing** — it is rendered inside MiniWhisper’s Settings → Changelog pane, not just on GitHub.
 
-- **Exclude developer/codebase details:** tests and UI-test infrastructure, internal refactors or architecture changes, CI/signing/packaging/Homebrew cask plumbing, dev-only tooling (`mise`, linters, Dev channel internals), internal filenames, and routine dependency updates that don’t change user-visible behavior.
 - **Lead notable releases with a short headline** directly below `## X.Y.Z` (one concise sentence summarizing the release’s highlights).
-- **Unreleased lifecycle:** user-facing changes accumulate under `## Unreleased` at the top of `RELEASE.md` as commits land. Nightly builds display `## Unreleased` in-app (headed `Nightly`) and publish its body on GitHub prereleases; stable Release builds omit `## Unreleased` in-app. Treat `## Unreleased` as a working draft, not something sacred — when cutting `vX.Y.Z`, audit every entry against the user-facing standard above and freely rewrite, combine, or delete anything that doesn’t serve the end user well before promoting it to `## X.Y.Z` with a headline and leaving a fresh empty `## Unreleased` heading above it.
+- **Unreleased lifecycle:** user-facing changes accumulate under `## Unreleased` at the top of `RELEASE.md` as commits land. Nightly builds display `## Unreleased` in-app (headed `Nightly`) and publish its body on GitHub prereleases; stable Release builds omit `## Unreleased` in-app. When cutting `vX.Y.Z`, move the finished notes under `## X.Y.Z` and leave an empty `## Unreleased` heading above it.
 
 ## Release channels
 
