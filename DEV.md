@@ -44,20 +44,7 @@ On a Mac without a usable microphone, such as one with its lid closed, real dict
 
 ## Architecture
 
-- `MiniWhisper/` — SwiftUI app target (thin shell, NSStatusItem menu, TCA features and clients)
-- `Packages/AudioCapture` — AVAudioEngine mic capture, input-device selection and observation, canonical whole-utterance accumulation, level metering
-- `Packages/ASREngine` — the gate, the local engines (Parakeet via FluidAudio, Cohere Transcribe 2 via pinned `transcribe.cpp` xcframework) and hosted engine (Scribe), vocabulary boost and corrections
-- `Packages/ModelLibrary` — pinned model assets: per-asset resumable download, validation, provenance, and deletion
-- `Packages/LocalCleanup` — S1-mini in process through the pinned llama.cpp xcframework
-- `Packages/SpeechDictionary` — the `dictionary.json` entry model and codec
-- `Packages/FieldContext` — focused-field capture payload, fallback taxonomy, the transcript join rules, and Expanded context's screen-text model and budget
-- `Packages/TranscriptCleanup` — the OpenAI-compatible client
-- `Packages/HotkeyListener` — event pipeline routing action-bound bindings and the chord recorder
-- `Packages/History` — history log model, retention policy, and the audio vault
-- `Packages/Metrics` — the per-dictation `metrics.jsonl` record, its text-shape measures, and the export with or without transcripts
-- `Packages/AppSettings` — the `settings.json` model and store, the profile lineup, aggregating settings from the feature packages
-
-Design principle: the app target is a thin shell; business logic lives in packages. Features (`@Reducer`) orchestrate, clients (`@DependencyClient`) wrap system boundaries, pure decision logic gets plain unit tests in its package.
+The app target, `MiniWhisper/`, is a thin shell; business logic lives in `Packages/`. Features (`@Reducer`) orchestrate, clients (`@DependencyClient`) wrap system boundaries, pure decision logic gets plain unit tests in its package.
 
 ## Accessibility contract
 
